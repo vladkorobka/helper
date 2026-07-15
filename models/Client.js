@@ -21,6 +21,7 @@ const clientSchema = new mongoose.Schema(
     address: { type: String, trim: true, default: '' },
     notes: { type: String, default: '' },
     tags: { type: [String], default: [] },
+    isAccountingFirm: { type: Boolean, default: false },
     programs: { type: [clientProgramSchema], default: [] },
   },
   { timestamps: true }

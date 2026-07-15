@@ -162,7 +162,10 @@ export default function EmployeesPage() {
                 </tr>
               ) : (
                 employees.map((emp) => (
-                  <tr key={emp._id} className="hover:bg-gray-50 transition">
+                  <tr
+                    key={emp._id}
+                    className="hover:bg-gray-50 transition [&>td]:!py-2"
+                  >
                     <td className="table-cell ">
                       {emp.avatar ? (
                         <img

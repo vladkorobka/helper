@@ -23,6 +23,7 @@ const INITIAL = {
   phone: '',
   address: '',
   notes: '',
+  isAccountingFirm: false,
   contactPerson: [''],
   tags: [],
   programs: [],
@@ -64,6 +65,7 @@ export default function ClientFormPage() {
             phone: data.phone || '',
             address: data.address || '',
             notes: data.notes || '',
+            isAccountingFirm: !!data.isAccountingFirm,
             contactPerson: data.contactPerson?.length
               ? data.contactPerson
               : [''],
@@ -271,6 +273,28 @@ export default function ClientFormPage() {
                 onChange={(e) => handleField('name', e.target.value)}
                 required
               />
+              <label className="mt-3 flex items-center gap-3 cursor-pointer select-none w-fit">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={form.isAccountingFirm}
+                  onClick={() =>
+                    handleField('isAccountingFirm', !form.isAccountingFirm)
+                  }
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${
+                    form.isAccountingFirm ? 'bg-gray-900' : 'bg-gray-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                      form.isAccountingFirm ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+                <span className="text-sm font-medium text-gray-700">
+                  Biuro Rachunkowe
+                </span>
+              </label>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -500,7 +524,7 @@ export default function ClientFormPage() {
                 <div className="flex gap-2">
                   <input
                     className="input flex-1"
-                    type="email"
+                    type="text"
                     placeholder="Email"
                     value={prog.email}
                     onChange={(e) =>

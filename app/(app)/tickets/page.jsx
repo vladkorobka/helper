@@ -23,7 +23,7 @@ import {
   PlusCircleIcon,
 } from '@heroicons/react/24/outline';
 
-const SORT_KEY = 'helper_tickets_sort';
+const SORT_KEY = 'helper_tickets_sort_v2';
 const FILTER_KEY = 'helper_tickets_filters';
 
 const DEFAULT_FILTERS = {
@@ -141,7 +141,7 @@ export default function TicketsPage() {
       </div> */}
       {exportOpen && <ExportCsvModal onClose={() => setExportOpen(false)} />}
 
-      <div className="card flex flex-col h-[calc(100vh-180px)]">
+      <div className="card flex flex-col h-[calc(100vh-120px)]">
         {/* Search + filter toggle */}
         <div className="flex-none p-4 border-b border-gray-100/60">
           <div className="flex justify-between items-center gap-3 mx-auto mb-3">
@@ -338,7 +338,10 @@ export default function TicketsPage() {
                   </tr>
                 ) : (
                   tickets.map((t) => (
-                    <tr key={t._id} className="hover:bg-gray-50 transition">
+                    <tr
+                      key={t._id}
+                      className="hover:bg-gray-50 transition [&>td]:!py-2"
+                    >
                       <td className="table-cell text-center">
                         <div className="flex flex-col items-center gap-1">
                           <StatusBadge status={t.status} compact />

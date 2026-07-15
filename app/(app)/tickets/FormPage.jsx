@@ -253,7 +253,7 @@ export default function TicketFormPage() {
     try {
       const payload = {
         ...form,
-        duration: parseInt(hours) * 60 + parseInt(minutes),
+        duration: (parseInt(hours) || 0) * 60 + (parseInt(minutes) || 0),
         reportSent: sendEmail ? true : form.reportSent,
       };
 
@@ -309,7 +309,7 @@ export default function TicketFormPage() {
   return (
     <Layout>
       <div className="max-w-3xl mx-auto">
-        <div className="card">
+        <div className="card flex flex-col h-[calc(100vh-120px)]">
           {/* Header */}
           <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
             <h1 className="text-sm font-medium text-gray-600">
@@ -324,7 +324,7 @@ export default function TicketFormPage() {
             )}
           </div>
 
-          <div className="p-6 space-y-4 max-h-[calc(100vh-280px)] overflow-y-auto custom-scrollbar">
+          <div className="p-6 space-y-4 flex-1 min-h-0 overflow-y-auto custom-scrollbar">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Date */}
               <div>
@@ -526,6 +526,7 @@ export default function TicketFormPage() {
                     min={0}
                     value={hours}
                     onChange={(e) => setHours(e.target.value)}
+                    onBlur={(e) => { if (e.target.value === '') setHours(0); }}
                     className="input w-16 text-center"
                   />
                   <span className="text-sm text-gray-500">godz</span>
@@ -538,6 +539,7 @@ export default function TicketFormPage() {
                     step={5}
                     value={minutes}
                     onChange={(e) => setMinutes(e.target.value)}
+                    onBlur={(e) => { if (e.target.value === '') setMinutes(0); }}
                     className="input w-16 text-center"
                   />
                   <span className="text-sm text-gray-500">min</span>

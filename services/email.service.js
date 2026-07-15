@@ -47,11 +47,12 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendMail({ to, subject, html, attachments }) {
+export async function sendMail({ to, subject, html, attachments, bcc }) {
   const transport = getTransporter();
   return transport.sendMail({
     from: process.env.EMAIL_FROM,
     to,
+    ...(bcc ? { bcc } : {}),
     subject,
     html,
     ...(attachments?.length ? { attachments } : {}),
@@ -132,6 +133,7 @@ export async function sendTicketReportEmail({ ticket }) {
 
   return sendMail({
     to,
+    bcc: 'informatycy@lider-it.pl',
     subject: 'Lider IT Sp. z o.o | Protokół serwisowy',
     attachments,
     html: `

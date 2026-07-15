@@ -61,6 +61,7 @@ export const ticketService = {
     else if (needsInvoice === 'false') match.needsInvoice = { $ne: true };
 
     const sortFieldMap = {
+      createdAt: 'createdAt',
       date: 'date',
       status: 'status',
       client: 'client.name',
@@ -68,9 +69,13 @@ export const ticketService = {
       executor: 'executor.name',
     };
 
-    const sort = {
-      [sortFieldMap[sortField] || 'date']: sortOrder === 'asc' ? 1 : -1,
-    };
+    const primaryField = sortFieldMap[sortField] || 'date';
+    const dir = sortOrder === 'asc' ? 1 : -1;
+    // Sort by the chosen field, then break ties by createdAt (same direction)
+    const sort =
+      primaryField === 'createdAt'
+        ? { createdAt: dir }
+        : { [primaryField]: dir, createdAt: dir };
 
     return ticketRepository.findFiltered({ match, sort });
   },

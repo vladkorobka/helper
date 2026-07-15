@@ -138,7 +138,10 @@ export default function ClientsPage() {
                   </tr>
                 ) : (
                   sortedClients.map((c) => (
-                    <tr key={c._id} className="hover:bg-gray-50 transition">
+                    <tr
+                      key={c._id}
+                      className="hover:bg-gray-50 transition [&>td]:!py-2"
+                    >
                       <td className="table-cell font-mono font-medium text-gray-900 text-sm">
                         {c.code}
                       </td>

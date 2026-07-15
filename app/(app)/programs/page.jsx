@@ -68,7 +68,7 @@ export default function ProgramsPage() {
 
   return (
     <Layout>
-      <div className="card flex flex-col h-[calc(100vh-180px)]">
+      <div className="card flex flex-col h-[calc(100vh-120px)]">
         <div className="flex justify-between items-center px-4 py-3 border-b border-gray-100">
           <h2 className="text-sm font-semibold text-gray-700">Programy</h2>
           {canEdit && (
@@ -123,7 +123,10 @@ export default function ProgramsPage() {
                   </tr>
                 ) : (
                   sortedPrograms.map((p) => (
-                    <tr key={p._id} className="hover:bg-gray-50 transition">
+                    <tr
+                      key={p._id}
+                      className="hover:bg-gray-50 transition [&>td]:!py-2"
+                    >
                       <td className="table-cell font-mono font-medium text-gray-900 text-sm">
                         {p.code}
                       </td>
