@@ -255,6 +255,10 @@ export default function TicketFormPage() {
         ...form,
         duration: (parseInt(hours) || 0) * 60 + (parseInt(minutes) || 0),
         reportSent: sendEmail ? true : form.reportSent,
+        // Explicit signal that the user pressed "wyślij" now.
+        // Without this the backend can't tell "send now" from
+        // "already sent earlier" and re-sends on every save.
+        sendEmail,
       };
 
       if (isEdit) {

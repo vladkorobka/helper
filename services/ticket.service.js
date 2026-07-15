@@ -103,7 +103,8 @@ export const ticketService = {
       createdBy: userId,
     });
 
-    if (reportSent) {
+    // Send only when the user pressed "wyślij" (same trigger as update()).
+    if (data.sendEmail && reportSent) {
       const populated = await ticketRepository.findById(ticket._id);
       sendTicketReportEmail({ ticket: populated }).catch((err) =>
         console.error('[email] Błąd wysyłania raportu:', err.message),
@@ -121,8 +122,6 @@ export const ticketService = {
         statusCode: 404,
       });
 
-    const wasReportSent = existing.reportSent;
-
     // Enforce irreversibility of flags
     const reportSent = existing.reportSent || data.reportSent || false;
     const invoiced = existing.invoiced || data.invoiced || false;
@@ -136,8 +135,9 @@ export const ticketService = {
 
     const ticket = await ticketRepository.updateById(id, payload);
 
-    // Send email whenever user explicitly requests reportSent (re-send supported)
-    if (data.reportSent && reportSent) {
+    // Send email only when the user explicitly pressed "wyślij" (re-send
+    // supported). A plain save of an already-sent report must NOT resend.
+    if (data.sendEmail && reportSent) {
       sendTicketReportEmail({ ticket }).catch((err) =>
         console.error('[email] Błąd wysyłania raportu:', err.message),
       );
