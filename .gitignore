@@ -44,6 +44,7 @@ next-env.d.ts
 .superpowers/
 
 # project-specific
+/backups
 /pm2-installer
 public/uploads/avatars/*.webp
 public/uploads/avatars/*.jpg

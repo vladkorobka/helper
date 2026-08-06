@@ -42,7 +42,19 @@ export const clientRepository = {
   findForDropdown() {
     return Client.find()
       .sort({ name: 1 })
-      .select('_id code name nip email contactPerson tags');
+      .select('_id code name nip emails contactPerson tags');
+  },
+
+  /**
+   * Atomowo dopisuje adres do listy klienta ($addToSet — bez duplikatów
+   * i bez ryzyka nadpisania równoległej zmiany innego użytkownika).
+   */
+  addEmail(id, email) {
+    return Client.findByIdAndUpdate(
+      id,
+      { $addToSet: { emails: email } },
+      { new: true },
+    ).select('_id code name emails');
   },
 
   create(data) {

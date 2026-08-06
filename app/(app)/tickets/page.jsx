@@ -251,7 +251,11 @@ export default function TicketsPage() {
                   options={[
                     { value: '', label: 'Faktura: wszystkie' },
                     { value: 'true', label: 'Do fakturowania' },
-                    { value: 'false', label: 'Bez faktury' },
+                    {
+                      value: 'true_uninvoiced',
+                      label: 'Do fakturowania (bez faktury)',
+                    },
+                    { value: 'false', label: 'Bez fakturowania' },
                   ]}
                   placeholder="Faktura: wszystkie"
                 />

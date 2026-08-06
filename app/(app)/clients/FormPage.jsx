@@ -19,7 +19,7 @@ const INITIAL = {
   code: '',
   nip: '',
   name: '',
-  email: '',
+  emails: [''],
   phone: '',
   address: '',
   notes: '',
@@ -61,7 +61,7 @@ export default function ClientFormPage() {
             code: data.code || '',
             nip: data.nip || '',
             name: data.name || '',
-            email: data.email || '',
+            emails: data.emails?.length ? data.emails : [''],
             phone: data.phone || '',
             address: data.address || '',
             notes: data.notes || '',
@@ -94,6 +94,20 @@ export default function ClientFormPage() {
       return { ...p, contactPerson: arr };
     });
   };
+
+  const handleEmail = (i, value) => {
+    setForm((p) => {
+      const arr = [...p.emails];
+      arr[i] = value;
+      return { ...p, emails: arr };
+    });
+  };
+
+  const addEmailRow = () =>
+    setForm((p) => ({ ...p, emails: [...p.emails, ''] }));
+
+  const removeEmailRow = (i) =>
+    setForm((p) => ({ ...p, emails: p.emails.filter((_, j) => j !== i) }));
 
   const normalizeTag = (raw) =>
     raw.trim().toLowerCase().replace(/\s+/g, '-');
@@ -166,10 +180,22 @@ export default function ClientFormPage() {
       return;
     }
 
+    // Normalizacja adresów: trim + lowercase, bez pustych i duplikatów.
+    const emails = [];
+    for (const raw of form.emails) {
+      const e = raw.trim().toLowerCase();
+      if (e && !emails.includes(e)) emails.push(e);
+    }
+    if (!emails.length) {
+      toast.error('Wymagany co najmniej jeden adres e-mail');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
         ...form,
+        emails,
         contactPerson,
         programs: form.programs.filter((p) => p.program),
       };
@@ -296,18 +322,55 @@ export default function ClientFormPage() {
                 </span>
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 items-start">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Email *
-                </label>
-                <input
-                  type="email"
-                  className="input"
-                  value={form.email}
-                  onChange={(e) => handleField('email', e.target.value)}
-                  required
-                />
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Email *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={addEmailRow}
+                    className="text-xs text-sky-600 hover:underline flex items-center gap-0.5"
+                  >
+                    <PlusIcon className="h-3.5 w-3.5" />
+                    Dodaj e-mail
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {form.emails.map((em, i) => (
+                    <div key={i} className="flex gap-2 items-center">
+                      <div className="relative flex-1">
+                        <input
+                          type="text"
+                          className={`input ${i === 0 ? 'pr-20' : ''}`}
+                          value={em}
+                          onChange={(e) => handleEmail(i, e.target.value)}
+                          placeholder={i === 0 ? 'Główny adres' : 'Kolejny adres'}
+                          required={i === 0}
+                        />
+                        {i === 0 && (
+                          <span className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 text-[11px] leading-none pointer-events-none">
+                            Główny
+                          </span>
+                        )}
+                      </div>
+                      {form.emails.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeEmailRow(i)}
+                          className="p-2 text-gray-400 hover:text-red-500"
+                          title="Usuń adres"
+                        >
+                          <XMarkIcon className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-400 mt-1">
+                  Pierwszy adres jest głównym — podstawia się domyślnie w nowym zleceniu.
+                </p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">

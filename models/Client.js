@@ -10,13 +10,35 @@ const clientProgramSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** trim + lowercase, odrzuca puste, usuwa duplikaty zachowując kolejność. */
+export function normalizeEmails(value) {
+  const arr = Array.isArray(value) ? value : value == null ? [] : [value];
+  const out = [];
+  for (const raw of arr) {
+    const e = String(raw ?? '').trim().toLowerCase();
+    if (e && !out.includes(e)) out.push(e);
+  }
+  return out;
+}
+
 const clientSchema = new mongoose.Schema(
   {
     code: { type: String, required: true, unique: true, trim: true },
     nip: { type: String, trim: true, default: '' },
     name: { type: String, required: true, trim: true },
     contactPerson: { type: [String], validate: [(v) => v.length >= 1, 'At least one contact person required'] },
-    email: { type: String, required: true, trim: true, lowercase: true },
+    // Pierwszy adres = główny (podstawiany domyślnie w nowym zleceniu).
+    emails: {
+      type: [String],
+      required: true,
+      set: normalizeEmails,
+      validate: [
+        { validator: (v) => v.length >= 1, message: 'Wymagany co najmniej jeden e-mail' },
+        { validator: (v) => v.every((e) => EMAIL_RE.test(e)), message: 'Nieprawidłowy format e-mail' },
+      ],
+    },
     phone: { type: String, trim: true, default: '' },
     address: { type: String, trim: true, default: '' },
     notes: { type: String, default: '' },
@@ -24,13 +46,31 @@ const clientSchema = new mongoose.Schema(
     isAccountingFirm: { type: Boolean, default: false },
     programs: { type: [clientProgramSchema], default: [] },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  }
 );
+
+// Zgodność wsteczna: `client.email` = główny adres. Uwaga — wirtuale NIE działają
+// przy `.lean()`, więc konsumenci pracujący na lean() muszą czytać `emails[0]`.
+clientSchema.virtual('email').get(function () {
+  return this.emails?.[0] || '';
+});
 
 // Indexes for common query patterns
 clientSchema.index({ name: 1 });
 clientSchema.index({ nip: 1 });
 clientSchema.index({ tags: 1 });
+clientSchema.index({ emails: 1 });
 clientSchema.index({ 'programs.program': 1 });
+
+// Przy HMR w dev mongoose trzyma model skompilowany ze STAREJ wersji schematu
+// (cache `mongoose.models` żyje tyle, co proces). Po zmianie schematu dawało to
+// walidację na nieistniejących już polach — dlatego w dev rejestrujemy od nowa.
+if (process.env.NODE_ENV !== 'production' && mongoose.models.Client) {
+  mongoose.deleteModel('Client');
+}
 
 export const Client = mongoose.models.Client || mongoose.model('Client', clientSchema);

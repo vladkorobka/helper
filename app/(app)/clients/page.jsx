@@ -152,7 +152,17 @@ export default function ClientsPage() {
                         {c.nip || '—'}
                       </td>
                       <td className="table-cell hidden lg:table-cell text-gray-500 text-sm">
-                        {c.email}
+                        <span className="inline-flex items-center gap-1.5">
+                          {c.emails?.[0] || '—'}
+                          {c.emails?.length > 1 && (
+                            <span
+                              title={c.emails.join('\n')}
+                              className="px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 text-[11px] leading-none"
+                            >
+                              +{c.emails.length - 1}
+                            </span>
+                          )}
+                        </span>
                       </td>
                       <td className="table-cell hidden lg:table-cell">
                         <div className="flex flex-wrap gap-1">

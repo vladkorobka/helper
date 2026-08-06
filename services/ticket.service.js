@@ -58,7 +58,10 @@ export const ticketService = {
     if (status) match.status = status;
 
     if (needsInvoice === 'true') match.needsInvoice = true;
-    else if (needsInvoice === 'false') match.needsInvoice = { $ne: true };
+    else if (needsInvoice === 'true_uninvoiced') {
+      match.needsInvoice = true;
+      match.invoiced = { $ne: true };
+    } else if (needsInvoice === 'false') match.needsInvoice = { $ne: true };
 
     const sortFieldMap = {
       createdAt: 'createdAt',

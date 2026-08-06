@@ -11,6 +11,7 @@ import { getErrorMessage } from '../../../lib/utils.js';
 import {
   CheckIcon,
   XMarkIcon,
+  PlusIcon,
   AtSymbolIcon,
   ArrowUturnLeftIcon,
 } from '@heroicons/react/24/outline';
@@ -37,6 +38,8 @@ const INITIAL = {
   invoiced: false,
   executor: '',
 };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const TICKET_SKELETON_ROWS = [
   { cols: 2 },
@@ -79,6 +82,11 @@ export default function TicketFormPage() {
   const [orderedByInput, setOrderedByInput] = useState('');
   const [orderedByDropdown, setOrderedByDropdown] = useState(false);
   const orderedByRef = useRef(null);
+
+  // email combobox (lista adresów klienta + dopisanie nowego)
+  const [emailDropdown, setEmailDropdown] = useState(false);
+  const [addingEmail, setAddingEmail] = useState(false);
+  const emailRef = useRef(null);
 
   // Sync current user as default executor for new tickets
   // (user may arrive after component mounts due to async auth check)
@@ -169,7 +177,7 @@ export default function TicketFormPage() {
   useEffect(() => {
     if (form.client && !isEdit) {
       const c = clients.find((x) => x._id === form.client);
-      if (c) setForm((p) => ({ ...p, email: c.email || p.email }));
+      if (c) setForm((p) => ({ ...p, email: c.emails?.[0] || p.email }));
     }
   }, [form.client]);
 
@@ -193,6 +201,8 @@ export default function TicketFormPage() {
         setClientDropdown(false);
       if (orderedByRef.current && !orderedByRef.current.contains(e.target))
         setOrderedByDropdown(false);
+      if (emailRef.current && !emailRef.current.contains(e.target))
+        setEmailDropdown(false);
     };
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
@@ -227,7 +237,7 @@ export default function TicketFormPage() {
     setForm((p) => ({
       ...p,
       client: client._id,
-      email: client.email || p.email,
+      email: client.emails?.[0] || p.email,
       orderedBy: '',
     }));
     setClientSearch(client.name);
@@ -289,6 +299,48 @@ export default function TicketFormPage() {
   };
 
   const selectedClient = clients.find((c) => c._id === form.client);
+
+  const emailCandidate = form.email.trim().toLowerCase();
+  const canAddEmail =
+    !!form.client && EMAIL_RE.test(emailCandidate) && !addingEmail;
+
+  /**
+   * Dopisuje adres z pola do listy e-maili klienta.
+   * Jeśli klient już go ma — nic nie zapisuje, pole zostaje bez zmian.
+   */
+  const handleAddClientEmail = async () => {
+    if (!canAddEmail) return;
+
+    if (selectedClient?.emails?.includes(emailCandidate)) {
+      toast.info('Ten adres jest już przypisany do klienta');
+      setEmailDropdown(false);
+      return;
+    }
+
+    setAddingEmail(true);
+    try {
+      const { data } = await api.post(`/clients/${form.client}/emails`, {
+        email: emailCandidate,
+      });
+      // Odśwież lokalną listę klientów, żeby dropdown pokazał nowy adres.
+      setClients((prev) =>
+        prev.map((c) =>
+          c._id === form.client ? { ...c, emails: data.emails } : c,
+        ),
+      );
+      setForm((p) => ({ ...p, email: emailCandidate }));
+      toast[data.added ? 'success' : 'info'](
+        data.added
+          ? 'E-mail dodany do klienta'
+          : 'Ten adres jest już przypisany do klienta',
+      );
+      setEmailDropdown(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setAddingEmail(false);
+    }
+  };
 
   const st = form.invoiced ? 'invoiced' : form.reportSent ? 'sent' : 'waiting';
   const label = {
@@ -459,16 +511,64 @@ export default function TicketFormPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  E-mail
-                </label>
-                <input
-                  type="email"
-                  name="email"
-                  value={form.email}
-                  onChange={handleChange}
-                  className="input"
-                />
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700">
+                    E-mail
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleAddClientEmail}
+                    disabled={!canAddEmail}
+                    title={
+                      !form.client
+                        ? 'Najpierw wybierz klienta'
+                        : !EMAIL_RE.test(emailCandidate)
+                          ? 'Wpisz poprawny adres e-mail'
+                          : 'Dopisz ten adres do klienta'
+                    }
+                    className="text-xs text-sky-600 hover:underline flex items-center gap-0.5 disabled:text-gray-300 disabled:no-underline disabled:cursor-not-allowed"
+                  >
+                    <PlusIcon className="h-3.5 w-3.5" />
+                    {addingEmail ? 'Dodaję...' : 'Dodaj e-mail'}
+                  </button>
+                </div>
+                <div ref={emailRef} className="relative">
+                  <input
+                    type="email"
+                    name="email"
+                    value={form.email}
+                    onChange={(e) => {
+                      handleChange(e);
+                      if (selectedClient?.emails?.length) setEmailDropdown(true);
+                    }}
+                    onFocus={() => {
+                      if (selectedClient?.emails?.length) setEmailDropdown(true);
+                    }}
+                    className="input"
+                    autoComplete="off"
+                  />
+                  {emailDropdown && selectedClient?.emails?.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-40 overflow-y-auto">
+                      {selectedClient.emails.map((em, i) => (
+                        <div
+                          key={em}
+                          onClick={() => {
+                            setForm((f) => ({ ...f, email: em }));
+                            setEmailDropdown(false);
+                          }}
+                          className="px-4 py-2 hover:bg-sky-50 cursor-pointer text-sm text-gray-800 border-b border-gray-50 last:border-0 flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate">{em}</span>
+                          {i === 0 && (
+                            <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-100 text-[11px] leading-none">
+                              Główny
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

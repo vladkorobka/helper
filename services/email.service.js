@@ -24,6 +24,8 @@ async function getLogoBuffer() {
   return logoBufferPromise;
 }
 
+const SERVICE_EMAIL = 'informatycy@lider-it.pl';
+
 const REKLAMACJA_NOTICE_HTML = `
   W przypadku gdy mają Państwo zastrzeżenia do wykonanych prac lub ich wyceny, prosimy o zgłoszenie ich poprzez odpowiedź na niniejszą wiadomość w terminie 7 dni od daty otrzymania protokołu. Brak zastrzeżeń zgłoszonych w powyższym terminie będzie oznaczał akceptację przedstawionego protokołu i wynikłych z tego tytułu skutków finansowych.
   <br><br>
@@ -47,12 +49,13 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendMail({ to, subject, html, attachments, bcc }) {
+export async function sendMail({ to, subject, html, attachments, bcc, replyTo }) {
   const transport = getTransporter();
   return transport.sendMail({
     from: process.env.EMAIL_FROM,
     to,
     ...(bcc ? { bcc } : {}),
+    ...(replyTo ? { replyTo } : {}),
     subject,
     html,
     ...(attachments?.length ? { attachments } : {}),
@@ -121,7 +124,7 @@ export async function sendTicketReportEmail({ ticket }) {
         </tr>`
     : '';
 
-  const to = ticket.email || client.email;
+  const to = ticket.email || client.emails?.[0] || client.email;
 
   const logoBuffer = await getLogoBuffer();
   const logoHtml = logoBuffer
@@ -133,7 +136,8 @@ export async function sendTicketReportEmail({ ticket }) {
 
   return sendMail({
     to,
-    bcc: 'informatycy@lider-it.pl',
+    bcc: process.env.EMAIL_REPORT_BCC || SERVICE_EMAIL,
+    replyTo: process.env.EMAIL_REPLY_TO || SERVICE_EMAIL,
     subject: 'Lider IT Sp. z o.o | Protokół serwisowy',
     attachments,
     html: `

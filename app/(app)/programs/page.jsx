@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import Layout from '../../../components/layout/Layout.jsx';
 import ConfirmDialog from '../../../components/shared/ConfirmDialog.jsx';
 import SortableHeader from '../../../components/shared/SortableHeader.jsx';
+import ProgramsZestawienieModal from '../../../components/shared/ProgramsZestawienieModal.jsx';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import api from '../../../lib/api.js';
 import { getErrorMessage, sortByField } from '../../../lib/utils.js';
@@ -12,6 +13,7 @@ import {
   PlusIcon,
   EllipsisHorizontalIcon,
   TrashIcon,
+  ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 
 export default function ProgramsPage() {
@@ -21,6 +23,7 @@ export default function ProgramsPage() {
   const [deleteId, setDeleteId] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [sort, setSort] = useState({ field: 'code', order: 'asc' });
+  const [zestawienieOpen, setZestawienieOpen] = useState(false);
   const canEdit =
     user?.role === 'superadmin' || user?.permissions?.includes('programs');
   const canDelete = canEdit;
@@ -71,11 +74,21 @@ export default function ProgramsPage() {
       <div className="card flex flex-col h-[calc(100vh-120px)]">
         <div className="flex justify-between items-center px-4 py-3 border-b border-gray-100">
           <h2 className="text-sm font-semibold text-gray-700">Programy</h2>
-          {canEdit && (
-            <Link href="/programs/new" className="btn-success">
-              <PlusIcon className="h-4 w-4" /> Nowy program
-            </Link>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setZestawienieOpen(true)}
+              className="btn-ghost"
+              title="Pobierz zestawienie dla wybranych programów"
+            >
+              <ArrowDownTrayIcon className="h-4 w-4" /> Zestawienie
+            </button>
+            {canEdit && (
+              <Link href="/programs/new" className="btn-success">
+                <PlusIcon className="h-4 w-4" /> Nowy program
+              </Link>
+            )}
+          </div>
         </div>
         <div className="flex-1 overflow-hidden">
           <div className="overflow-auto h-full custom-scrollbar">
@@ -176,6 +189,13 @@ export default function ProgramsPage() {
           </div>
         </div>
       </div>
+
+      {zestawienieOpen && (
+        <ProgramsZestawienieModal
+          programs={sortedPrograms}
+          onClose={() => setZestawienieOpen(false)}
+        />
+      )}
 
       <ConfirmDialog
         open={!!deleteId}
