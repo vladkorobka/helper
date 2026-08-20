@@ -368,9 +368,6 @@ export default function ClientFormPage() {
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-gray-400 mt-1">
-                  Pierwszy adres jest głównym — podstawia się domyślnie w nowym zleceniu.
-                </p>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">

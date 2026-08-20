@@ -606,9 +606,6 @@ export default function TicketFormPage() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Notatka wewnętrzna
               </label>
-              <p className="text-xs text-gray-400 mb-1">
-                Widoczna tylko w eksporcie CSV — nie pojawi się w raporcie dla klienta.
-              </p>
               <textarea
                 name="internalNote"
                 value={form.internalNote}
