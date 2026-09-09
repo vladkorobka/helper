@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import moment from 'moment';
 import Layout from '../../../components/layout/Layout.jsx';
@@ -9,6 +9,7 @@ import MonthYearPicker from '../../../components/shared/MonthYearPicker.jsx';
 import CustomSelect from '../../../components/ui/CustomSelect.jsx';
 import ExportCsvModal from '../../../components/shared/ExportCsvModal.jsx';
 import api from '../../../lib/api.js';
+import { TICKETS_SCROLL_KEY } from '../../../lib/ticketsView.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { formatDateDisplay, formatDuration } from '../../../lib/utils.js';
 import {
@@ -25,6 +26,7 @@ import {
 
 const SORT_KEY = 'helper_tickets_sort_v2';
 const FILTER_KEY = 'helper_tickets_filters';
+const MONTH_KEY = 'helper_tickets_month';
 
 const DEFAULT_FILTERS = {
   search: '',
@@ -46,6 +48,16 @@ function getSavedFilters() {
   return { ...DEFAULT_FILTERS, ...getSaved(FILTER_KEY, {}) };
 }
 
+function getSavedMonth() {
+  try {
+    const raw = localStorage.getItem(MONTH_KEY);
+    const m = raw && moment(raw, 'MM-YYYY', true);
+    return m && m.isValid() ? m.toDate() : new Date();
+  } catch {
+    return new Date();
+  }
+}
+
 export default function TicketsPage() {
   const { user } = useAuth();
   const canExport = user?.role === 'superadmin' || !!user?.canExportCsv;
@@ -58,9 +70,12 @@ export default function TicketsPage() {
   const [sort, setSort] = useState(() =>
     getSaved(SORT_KEY, { field: 'date', order: 'desc' }),
   );
-  const [month, setMonth] = useState(new Date());
+  const [month, setMonth] = useState(getSavedMonth);
   const [filterOpen, setFilterOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+
+  const scrollRef = useRef(null);
+  const scrollRestored = useRef(false);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -103,9 +118,29 @@ export default function TicketsPage() {
 
     localStorage.setItem(FILTER_KEY, JSON.stringify(filters));
     localStorage.setItem(SORT_KEY, JSON.stringify(sort));
+    localStorage.setItem(MONTH_KEY, moment(month).format('MM-YYYY'));
 
     return () => controller.abort();
   }, [filters, sort, month]);
+
+  // Restore scroll position once the list is rendered (same session only)
+  useLayoutEffect(() => {
+    if (loading || scrollRestored.current) return;
+    scrollRestored.current = true;
+    const saved = Number(sessionStorage.getItem(TICKETS_SCROLL_KEY));
+    if (saved && scrollRef.current) scrollRef.current.scrollTop = saved;
+  }, [loading, tickets]);
+
+  // Remember scroll position while browsing the list
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      sessionStorage.setItem(TICKETS_SCROLL_KEY, String(el.scrollTop));
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleSort = (field) => {
     setSort((prev) => ({
@@ -273,7 +308,7 @@ export default function TicketsPage() {
 
         {/* Table */}
         <div className="flex-1 overflow-hidden">
-          <div className="overflow-auto h-full custom-scrollbar">
+          <div ref={scrollRef} className="overflow-auto h-full custom-scrollbar">
             <table className="w-full">
               <thead className="sticky top-0 z-10 bg-slate-50 border-b border-gray-100">
                 <tr>
@@ -297,7 +332,7 @@ export default function TicketsPage() {
                     field="client"
                     sort={sort}
                     onSort={handleSort}
-                    className="w-[130px]"
+                    className="w-[22ch] max-w-[22ch]"
                   >
                     Klient
                   </SortableHeader>
@@ -359,8 +394,13 @@ export default function TicketsPage() {
                       <td className="table-cell text-center text-gray-500 whitespace-nowrap text-xs">
                         {formatDateDisplay(t.date)}
                       </td>
-                      <td className="table-cell font-medium text-gray-900 whitespace-nowrap">
-                        {t.client?.code}
+                      <td className="table-cell font-medium text-gray-900 w-[22ch] max-w-[22ch]">
+                        <div
+                          className="truncate max-w-[22ch]"
+                          title={t.client?.code}
+                        >
+                          {t.client?.code}
+                        </div>
                       </td>
                       <td className="table-cell text-gray-600 max-w-0 truncate">
                         <div className="truncate">{t.description}</div>
