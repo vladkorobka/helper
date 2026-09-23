@@ -59,3 +59,4 @@ build-and-run.bat
 ecosystem.config.js
 
 pm2-cleanup.bat
+pm2-upgrade.bat
