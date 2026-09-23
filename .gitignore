@@ -58,3 +58,4 @@ setup-autostart.bat
 build-and-run.bat
 ecosystem.config.js
 
+pm2-cleanup.bat
