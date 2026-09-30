@@ -70,7 +70,6 @@ export default function TicketFormPage() {
     executionTypes: [],
     categoryPriceDefaults: {},
   });
-  const skipNextCategoryAutofill = useRef(isEdit);
 
   // Client autocomplete
   const [clientSearch, setClientSearch] = useState('');
@@ -147,15 +146,21 @@ export default function TicketFormPage() {
           const sTypes = settingsRes.value?.data?.serviceTypes || [];
           const pTypes = settingsRes.value?.data?.priceTypes || [];
           const eTypes = settingsRes.value?.data?.executionTypes || [];
+          const category = user?.preferredCategory || eTypes[0] || '';
+          const catDefault =
+            settingsRes.value?.data?.categoryPriceDefaults?.[category];
           setForm((p) => ({
             ...p,
-            priceType: pTypes.includes(DEFAULT_PRICE)
-              ? DEFAULT_PRICE
-              : pTypes[0] || 0,
+            priceType:
+              catDefault != null
+                ? Number(catDefault)
+                : pTypes.includes(DEFAULT_PRICE)
+                  ? DEFAULT_PRICE
+                  : pTypes[0] || 0,
             service_type: sTypes.includes('Zlecenie')
               ? 'Zlecenie'
               : sTypes[0] || '',
-            category: user?.preferredCategory || eTypes[0] || '',
+            category,
           }));
         }
       } finally {
@@ -181,18 +186,16 @@ export default function TicketFormPage() {
     }
   }, [form.client]);
 
-  // Auto-fill priceType from category default
-  useEffect(() => {
-    if (skipNextCategoryAutofill.current) {
-      skipNextCategoryAutofill.current = false;
-      return;
-    }
-    if (!form.category) return;
-    const def = settings.categoryPriceDefaults?.[form.category];
-    if (def != null) {
-      setForm((p) => ({ ...p, priceType: Number(def) }));
-    }
-  }, [form.category, settings.categoryPriceDefaults]);
+  // Domyślna cena kategorii — tylko przy ręcznej zmianie kategorii,
+  // żeby nie nadpisywać ceny zapisanej w edytowanym zleceniu.
+  const handleCategoryChange = (category) => {
+    const def = settings.categoryPriceDefaults?.[category];
+    setForm((p) => ({
+      ...p,
+      category,
+      ...(def != null && { priceType: Number(def) }),
+    }));
+  };
 
   // Outside click handlers
   useEffect(() => {
@@ -689,7 +692,7 @@ export default function TicketFormPage() {
                 </label>
                 <CustomSelect
                   value={form.category}
-                  onChange={(val) => setForm((p) => ({ ...p, category: val }))}
+                  onChange={handleCategoryChange}
                   options={[
                     ...settings.executionTypes.map((t) => ({
                       value: t,
