@@ -303,6 +303,31 @@ export default function TicketFormPage() {
 
   const selectedClient = clients.find((c) => c._id === form.client);
 
+  // Wykorzystanie umowy klienta w miesiącu zlecenia przez inne zlecenia „Umowa”.
+  const contractActive =
+    form.service_type === 'Umowa' && !!selectedClient?.contract?.enabled;
+  const [contractUsed, setContractUsed] = useState(null);
+  useEffect(() => {
+    if (!contractActive) {
+      setContractUsed(null);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get(`/clients/${form.client}/contract-usage`, {
+        params: { date: form.date, ...(isEdit ? { exclude: id } : {}) },
+      })
+      .then(({ data }) => !cancelled && setContractUsed(data.usedMinutes))
+      .catch(() => !cancelled && setContractUsed(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [contractActive, form.client, form.date, isEdit, id]);
+  const contractLimit = Math.round(
+    (selectedClient?.contract?.hoursPerMonth || 0) * 60,
+  );
+  const currentDuration = (parseInt(hours) || 0) * 60 + (parseInt(minutes) || 0);
+
   const emailCandidate = form.email.trim().toLowerCase();
   const canAddEmail =
     !!form.client && EMAIL_RE.test(emailCandidate) && !addingEmail;
@@ -669,13 +694,37 @@ export default function TicketFormPage() {
                   ]}
                   placeholder="Wybierz..."
                 />
-                {form.service_type === 'Umowa' &&
-                  selectedClient?.contract?.enabled && (
-                    <p className="text-xs text-sky-600 mt-1">
+                {contractActive && (
+                  <div className="text-xs text-sky-600 mt-1 space-y-0.5">
+                    <p>
                       Umowa klienta: {selectedClient.contract.hoursPerMonth} h /
                       mies. — raport pokaże wykorzystanie zamiast ceny.
                     </p>
-                  )}
+                    {contractUsed != null && (
+                      <>
+                        <p>
+                          Wykorzystano wcześniej w tym miesiącu:{' '}
+                          <strong>
+                            {contractUsed} min z {contractLimit} min
+                          </strong>
+                        </p>
+                        <p
+                          className={
+                            contractUsed + currentDuration > contractLimit
+                              ? 'text-red-600'
+                              : ''
+                          }
+                        >
+                          Razem z tym zleceniem:{' '}
+                          <strong>
+                            {contractUsed + currentDuration} min z{' '}
+                            {contractLimit} min
+                          </strong>
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">

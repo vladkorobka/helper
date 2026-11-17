@@ -24,19 +24,24 @@ async function getContractUsage(ticket) {
   if (ticket.service_type !== CONTRACT_SERVICE_TYPE || !client?.contract?.enabled)
     return null;
 
-  const date = new Date(ticket.date);
-  const start = new Date(date.getFullYear(), date.getMonth(), 1);
-  const end = new Date(date.getFullYear(), date.getMonth() + 1, 1);
-  const usedMinutes = await ticketRepository.sumDuration({
-    client: client._id,
-    service_type: CONTRACT_SERVICE_TYPE,
-    date: { $gte: start, $lt: end },
-  });
-
   return {
-    usedMinutes,
+    usedMinutes: await sumContractMinutes(client._id, new Date(ticket.date)),
     limitMinutes: Math.round((client.contract.hoursPerMonth || 0) * 60),
   };
+}
+
+/** Suma minut zleceń „Umowa” klienta w miesiącu daty `date` (opcjonalnie bez `excludeId`). */
+function sumContractMinutes(clientId, date, excludeId) {
+  const start = new Date(date.getFullYear(), date.getMonth(), 1);
+  const end = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+  const match = {
+    client: new mongoose.Types.ObjectId(String(clientId)),
+    service_type: CONTRACT_SERVICE_TYPE,
+    date: { $gte: start, $lt: end },
+  };
+  if (excludeId && mongoose.Types.ObjectId.isValid(excludeId))
+    match._id = { $ne: new mongoose.Types.ObjectId(String(excludeId)) };
+  return ticketRepository.sumDuration(match);
 }
 
 async function sendReport(ticket) {
@@ -115,6 +120,19 @@ export const ticketService = {
         : { [primaryField]: dir, createdAt: dir };
 
     return ticketRepository.findFiltered({ match, sort });
+  },
+
+  /**
+   * Czas już wykorzystany z umowy klienta w miesiącu `dateStr` (YYYY-MM-DD)
+   * przez INNE zlecenia „Umowa” (bez `excludeId` — edytowanego zlecenia).
+   */
+  async contractUsage(clientId, dateStr, excludeId) {
+    await connectDB();
+    if (!mongoose.Types.ObjectId.isValid(clientId))
+      throw Object.assign(new Error('Nieprawidłowy klient'), { statusCode: 400 });
+    const [y, m, d] = String(dateStr || '').split('-').map(Number);
+    const date = y && m ? new Date(y, m - 1, d || 1) : new Date();
+    return { usedMinutes: await sumContractMinutes(clientId, date, excludeId) };
   },
 
   async getById(id) {
