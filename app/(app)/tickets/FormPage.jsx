@@ -669,6 +669,13 @@ export default function TicketFormPage() {
                   ]}
                   placeholder="Wybierz..."
                 />
+                {form.service_type === 'Umowa' &&
+                  selectedClient?.contract?.enabled && (
+                    <p className="text-xs text-sky-600 mt-1">
+                      Umowa klienta: {selectedClient.contract.hoursPerMonth} h /
+                      mies. — raport pokaże wykorzystanie zamiast ceny.
+                    </p>
+                  )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">

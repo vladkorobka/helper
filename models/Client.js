@@ -10,6 +10,16 @@ const clientProgramSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Umowa serwisowa z klientem — pula godzin na miesiąc. Domyślnie wyłączona.
+const contractSchema = new mongoose.Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    hoursPerMonth: { type: Number, min: 0, default: 0 }, // Liczba godzin w umowie (miesięcznie)
+    hourlyRate: { type: Number, min: 0, default: 0 },    // Stawka za godzinę
+  },
+  { _id: false }
+);
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** trim + lowercase, odrzuca puste, usuwa duplikaty zachowując kolejność. */
@@ -45,6 +55,7 @@ const clientSchema = new mongoose.Schema(
     tags: { type: [String], default: [] },
     isAccountingFirm: { type: Boolean, default: false },
     programs: { type: [clientProgramSchema], default: [] },
+    contract: { type: contractSchema, default: () => ({}) },
   },
   {
     timestamps: true,

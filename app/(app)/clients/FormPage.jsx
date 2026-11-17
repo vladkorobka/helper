@@ -14,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 import CustomSelect from '../../../components/ui/CustomSelect.jsx';
 import FormPageSkeleton from '../../../components/ui/FormPageSkeleton.jsx';
+import Switch from '../../../components/ui/Switch.jsx';
 
 const INITIAL = {
   code: '',
@@ -27,6 +28,7 @@ const INITIAL = {
   contactPerson: [''],
   tags: [],
   programs: [],
+  contract: { enabled: false, hoursPerMonth: '', hourlyRate: '' },
 };
 
 export default function ClientFormPage() {
@@ -77,6 +79,11 @@ export default function ClientFormPage() {
                 employee: p.employee || '',
                 email: p.email || '',
               })) || [],
+            contract: {
+              enabled: !!data.contract?.enabled,
+              hoursPerMonth: data.contract?.hoursPerMonth || '',
+              hourlyRate: data.contract?.hourlyRate || '',
+            },
           });
         })
         .catch((err) => toast.error(getErrorMessage(err)))
@@ -86,6 +93,9 @@ export default function ClientFormPage() {
 
   const handleField = (field, value) =>
     setForm((p) => ({ ...p, [field]: value }));
+
+  const handleContract = (field, value) =>
+    setForm((p) => ({ ...p, contract: { ...p.contract, [field]: value } }));
 
   const handleContact = (i, value) => {
     setForm((p) => {
@@ -191,6 +201,11 @@ export default function ClientFormPage() {
       return;
     }
 
+    if (form.contract.enabled && !(Number(form.contract.hoursPerMonth) > 0)) {
+      toast.error('Podaj liczbę godzin w umowie');
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -198,6 +213,11 @@ export default function ClientFormPage() {
         emails,
         contactPerson,
         programs: form.programs.filter((p) => p.program),
+        contract: {
+          enabled: form.contract.enabled,
+          hoursPerMonth: Number(form.contract.hoursPerMonth) || 0,
+          hourlyRate: Number(form.contract.hourlyRate) || 0,
+        },
       };
       if (isEdit) {
         await api.put(`/clients/${id}`, payload);
@@ -614,6 +634,57 @@ export default function ClientFormPage() {
               <p className="text-sm text-gray-400 text-center py-4">
                 Brak przypisanych programów
               </p>
+            )}
+          </div>
+
+          {/* Contract */}
+          <div className="card p-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                Umowa
+              </h2>
+              <Switch
+                checked={form.contract.enabled}
+                onChange={(v) => handleContract('enabled', v)}
+              />
+            </div>
+            {form.contract.enabled ? (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Liczba godzin w umowie *
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      className="input flex-1"
+                      value={form.contract.hoursPerMonth}
+                      onChange={(e) => handleContract('hoursPerMonth', e.target.value)}
+                    />
+                    <span className="text-sm text-gray-500 whitespace-nowrap">h / mies.</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Stawka za godzinę
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      className="input flex-1"
+                      value={form.contract.hourlyRate}
+                      onChange={(e) => handleContract('hourlyRate', e.target.value)}
+                    />
+                    <span className="text-sm text-gray-500 whitespace-nowrap">zł / h</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-gray-400">Klient nie ma umowy</p>
             )}
           </div>
 

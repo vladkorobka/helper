@@ -89,7 +89,14 @@ export async function sendInviteEmail({ to, name, inviteUrl }) {
   });
 }
 
-export async function sendTicketReportEmail({ ticket }) {
+/**
+ * @param {object} params
+ * @param {object} params.ticket — zlecenie z populated client/executor/createdBy
+ * @param {{usedMinutes:number, limitMinutes:number}|null} [params.contractUsage]
+ *   — gdy podane (zlecenie „Umowa” i klient z włączoną umową), zamiast ceny
+ *   pokazujemy wykorzystanie puli umowy w bieżącym miesiącu.
+ */
+export async function sendTicketReportEmail({ ticket, contractUsage = null }) {
   const client = ticket.client || {};
   const executor = ticket.executor
     ? `${ticket.executor.name || ''} ${ticket.executor.surname || ''}`.trim()
@@ -116,6 +123,9 @@ export async function sendTicketReportEmail({ ticket }) {
 
   const commuteStr = ticket.commute ? 'Tak' : 'Nie';
   const priceStr = ticket.priceType != null ? `${ticket.priceType} zł` : '—';
+  const [lastRowLabel, lastRowValue] = contractUsage
+    ? ['Wykorzystano', `${contractUsage.usedMinutes} min z ${contractUsage.limitMinutes} min`]
+    : ['Cena usługi za h/szt', priceStr];
   const noteHtml = ticket.note
     ? `
         <tr>
@@ -203,8 +213,8 @@ export async function sendTicketReportEmail({ ticket }) {
                   <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb; color: #374151; vertical-align: top;">${commuteStr}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 12px 16px; background: #f9fafb; font-weight: 600; color: #374151; vertical-align: top;">Cena usługi za h/szt</td>
-                  <td style="padding: 12px 16px; color: #1e3a5f; font-weight: 700; font-size: 16px; vertical-align: top;">${priceStr}</td>
+                  <td style="padding: 12px 16px; background: #f9fafb; font-weight: 600; color: #374151; vertical-align: top;">${lastRowLabel}</td>
+                  <td style="padding: 12px 16px; color: #1e3a5f; font-weight: 700; font-size: 16px; vertical-align: top;">${lastRowValue}</td>
                 </tr>
               </table>
 

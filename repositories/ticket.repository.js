@@ -4,7 +4,7 @@ import '../models/Client.js';
 import '../models/Employee.js';
 
 const POPULATE_OPTIONS = [
-  { path: 'client', select: 'code name notes email' },
+  { path: 'client', select: 'code name notes emails contract' },
   { path: 'executor', select: 'name surname' },
   { path: 'createdBy', select: 'name surname' },
 ];
@@ -101,6 +101,15 @@ export const ticketRepository = {
       },
     ];
     return Ticket.aggregate(pipeline);
+  },
+
+  /** Suma `duration` (min) zleceń spełniających `match`. */
+  async sumDuration(match) {
+    const [row] = await Ticket.aggregate([
+      { $match: match },
+      { $group: { _id: null, total: { $sum: '$duration' } } },
+    ]);
+    return row?.total || 0;
   },
 
   findById(id) {

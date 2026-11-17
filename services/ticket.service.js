@@ -10,6 +10,43 @@ function computeStatus(reportSent, invoiced) {
   return 'waiting';
 }
 
+export const CONTRACT_SERVICE_TYPE = 'Umowa';
+
+/**
+ * Wykorzystanie umowy klienta w miesiącu zlecenia: suma czasu bieżącego
+ * zlecenia i wszystkich wcześniejszych zleceń typu „Umowa” tego klienta
+ * (wcześniejsze = data mniejsza, a przy tej samej dacie — utworzone wcześniej).
+ * Zwraca null, gdy zlecenie nie jest typu „Umowa” lub klient nie ma
+ * włączonej umowy — wtedy raport wygląda jak dotychczas.
+ */
+async function getContractUsage(ticket) {
+  const client = ticket.client;
+  if (ticket.service_type !== CONTRACT_SERVICE_TYPE || !client?.contract?.enabled)
+    return null;
+
+  const date = new Date(ticket.date);
+  const start = new Date(date.getFullYear(), date.getMonth(), 1);
+  const usedMinutes = await ticketRepository.sumDuration({
+    client: client._id,
+    service_type: CONTRACT_SERVICE_TYPE,
+    date: { $gte: start, $lte: date },
+    $or: [
+      { date: { $lt: date } },
+      { createdAt: { $lte: ticket.createdAt } },
+    ],
+  });
+
+  return {
+    usedMinutes,
+    limitMinutes: Math.round((client.contract.hoursPerMonth || 0) * 60),
+  };
+}
+
+async function sendReport(ticket) {
+  const contractUsage = await getContractUsage(ticket);
+  return sendTicketReportEmail({ ticket, contractUsage });
+}
+
 export const ticketService = {
   async list(query) {
     await connectDB();
@@ -109,7 +146,7 @@ export const ticketService = {
     // Send only when the user pressed "wyślij" (same trigger as update()).
     if (data.sendEmail && reportSent) {
       const populated = await ticketRepository.findById(ticket._id);
-      sendTicketReportEmail({ ticket: populated }).catch((err) =>
+      sendReport(populated).catch((err) =>
         console.error('[email] Błąd wysyłania raportu:', err.message),
       );
     }
@@ -141,7 +178,7 @@ export const ticketService = {
     // Send email only when the user explicitly pressed "wyślij" (re-send
     // supported). A plain save of an already-sent report must NOT resend.
     if (data.sendEmail && reportSent) {
-      sendTicketReportEmail({ ticket }).catch((err) =>
+      sendReport(ticket).catch((err) =>
         console.error('[email] Błąd wysyłania raportu:', err.message),
       );
     }
