@@ -40,7 +40,7 @@
 
 **`contract`** (Umowa) — `{ enabled, hoursPerMonth, hourlyRate }`, за замовчуванням вимкнено (`enabled: false`). `hoursPerMonth` — «Liczba godzin w umowie» (пул годин **на місяць**), `hourlyRate` — «Stawka za godzinę». Вмикається Switch-ем у секції «Umowa» форми клієнта.
 
-**Звіт для тікета типу «Umowa»**: якщо `service_type === 'Umowa'` і в клієнта `contract.enabled`, у email-протоколі рядок «Cena usługi za h/szt» замінюється на «Wykorzystano: X min z Y min», де X = сума `duration` поточного та всіх попередніх (за `date`, при рівній даті — за `createdAt`) тікетів «Umowa» цього клієнта в місяці дати тікета, Y = `hoursPerMonth × 60`. Логіка — `getContractUsage()` у `services/ticket.service.js`. Якщо умова вимкнена — звіт без змін.
+**Звіт для тікета типу «Umowa»**: якщо `service_type === 'Umowa'` і в клієнта `contract.enabled`, у email-протоколі рядок «Cena usługi za h/szt» замінюється на «Wykorzystano: X min z Y min», де X = сума `duration` **усіх** тікетів «Umowa» цього клієнта в місяці дати тікета (включно з поточним, незалежно від порядку дат — рапорт заднім числом теж показує повну суму), Y = `hoursPerMonth × 60`. Логіка — `getContractUsage()` у `services/ticket.service.js`. Якщо умова вимкнена — звіт без змін.
 
 ### Program — `models/Program.js`
 `code` (унікальний), `name`, `categories[]`. Довідник ПЗ, яке обслуговується (ERP, FK, kadrowe, magazynowe тощо).

@@ -13,9 +13,9 @@ function computeStatus(reportSent, invoiced) {
 export const CONTRACT_SERVICE_TYPE = 'Umowa';
 
 /**
- * Wykorzystanie umowy klienta w miesiącu zlecenia: suma czasu bieżącego
- * zlecenia i wszystkich wcześniejszych zleceń typu „Umowa” tego klienta
- * (wcześniejsze = data mniejsza, a przy tej samej dacie — utworzone wcześniej).
+ * Wykorzystanie umowy klienta w miesiącu zlecenia: suma czasu WSZYSTKICH
+ * zleceń typu „Umowa” tego klienta z tego miesiąca (łącznie z bieżącym),
+ * niezależnie od kolejności dat — raport wysłany wstecznie też pokazuje całość.
  * Zwraca null, gdy zlecenie nie jest typu „Umowa” lub klient nie ma
  * włączonej umowy — wtedy raport wygląda jak dotychczas.
  */
@@ -26,14 +26,11 @@ async function getContractUsage(ticket) {
 
   const date = new Date(ticket.date);
   const start = new Date(date.getFullYear(), date.getMonth(), 1);
+  const end = new Date(date.getFullYear(), date.getMonth() + 1, 1);
   const usedMinutes = await ticketRepository.sumDuration({
     client: client._id,
     service_type: CONTRACT_SERVICE_TYPE,
-    date: { $gte: start, $lte: date },
-    $or: [
-      { date: { $lt: date } },
-      { createdAt: { $lte: ticket.createdAt } },
-    ],
+    date: { $gte: start, $lt: end },
   });
 
   return {
