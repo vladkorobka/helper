@@ -326,7 +326,6 @@ export default function TicketFormPage() {
   const contractLimit = Math.round(
     (selectedClient?.contract?.hoursPerMonth || 0) * 60,
   );
-  const currentDuration = (parseInt(hours) || 0) * 60 + (parseInt(minutes) || 0);
 
   const emailCandidate = form.email.trim().toLowerCase();
   const canAddEmail =
@@ -694,35 +693,12 @@ export default function TicketFormPage() {
                   ]}
                   placeholder="Wybierz..."
                 />
-                {contractActive && (
-                  <div className="text-xs text-sky-600 mt-1 space-y-0.5">
-                    <p>
-                      Umowa klienta: {selectedClient.contract.hoursPerMonth} h /
-                      mies. — raport pokaże wykorzystanie zamiast ceny.
-                    </p>
-                    {contractUsed != null && (
-                      <>
-                        <p>
-                          Wykorzystano wcześniej w tym miesiącu:{' '}
-                          <strong>
-                            {contractUsed} min z {contractLimit} min
-                          </strong>
-                        </p>
-                        <p
-                          className={
-                            contractUsed + currentDuration > contractLimit
-                              ? 'text-red-600'
-                              : ''
-                          }
-                        >
-                          Razem z tym zleceniem:{' '}
-                          <strong>
-                            {contractUsed + currentDuration} min z{' '}
-                            {contractLimit} min
-                          </strong>
-                        </p>
-                      </>
-                    )}
+                {contractActive && contractUsed != null && (
+                  <p className="text-xs text-sky-600 mt-1">
+                    Umowa klienta: wykorzystano {contractUsed} min (wyłącznie) z{' '}
+                    {contractLimit} min
+                  </p>
+                )}
                   </div>
                 )}
               </div>
