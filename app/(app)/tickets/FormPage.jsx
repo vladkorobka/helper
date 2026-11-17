@@ -699,8 +699,6 @@ export default function TicketFormPage() {
                     {contractLimit} min
                   </p>
                 )}
-                  </div>
-                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
