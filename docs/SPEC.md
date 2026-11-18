@@ -42,6 +42,8 @@
 
 **Звіт для тікета типу «Umowa»**: якщо `service_type === 'Umowa'` і в клієнта `contract.enabled`, у email-протоколі рядок «Cena usługi za h/szt» замінюється на «Wykorzystano: X min z Y min», де X = сума `duration` **усіх** тікетів «Umowa» цього клієнта в місяці дати тікета (включно з поточним, незалежно від порядку дат — рапорт заднім числом теж показує повну суму), Y = `hoursPerMonth × 60`. Логіка — `getContractUsage()` у `services/ticket.service.js`. Якщо умова вимкнена — звіт без змін.
 
+**Автовибір у новому тікеті**: при виборі клієнта (лише для нового тікета) `service_type` автоматично стає «Umowa», якщо в клієнта `contract.enabled`, інакше «Zlecenie» (якщо такі значення є в `Settings.serviceTypes`). При редагуванні тікета не змінюється.
+
 **Підказка у формі тікета**: при виборі «Umowa» для клієнта з увімкненою умовою під «Rodzaj usługi» показується один рядок «Umowa klienta: wykorzystano X min (wyłącznie) z Y min», де X — хвилини **інших** тікетів Umowa за місяць дати тікета (без поточного). Дані з `GET /api/clients/:id/contract-usage?date=YYYY-MM-DD&exclude=<ticketId>` → `{ usedMinutes }` (доступ `clients` або `tickets`).
 
 ### Program — `models/Program.js`

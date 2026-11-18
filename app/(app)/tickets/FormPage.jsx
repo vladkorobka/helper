@@ -237,11 +237,16 @@ export default function TicketFormPage() {
   };
 
   const handleClientSelect = (client) => {
+    // Nowe zlecenie: rodzaj usługi wg umowy klienta (Umowa / Zlecenie).
+    const autoType = client.contract?.enabled ? 'Umowa' : 'Zlecenie';
     setForm((p) => ({
       ...p,
       client: client._id,
       email: client.emails?.[0] || p.email,
       orderedBy: '',
+      ...(!isEdit && settings.serviceTypes.includes(autoType)
+        ? { service_type: autoType }
+        : {}),
     }));
     setClientSearch(client.name);
     setClientDropdown(false);
