@@ -674,30 +674,19 @@ export default function ClientFormPage() {
             {form.contracts.map((c, i) => (
               <div
                 key={c._id || `new-${i}`}
-                className="p-3 bg-gray-50/60 rounded-xl space-y-3"
+                className="p-3 bg-gray-50/60 rounded-xl flex items-end gap-3"
               >
-                <div className="flex items-end gap-2">
-                  <div className="flex-1">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Nazwa umowy *
-                    </label>
-                    <input
-                      className="input"
-                      value={c.name}
-                      onChange={(e) => handleContract(i, 'name', e.target.value)}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeContract(i)}
-                    className="p-2 text-gray-400 hover:text-red-500"
-                    title="Usuń umowę"
-                  >
-                    <XMarkIcon className="h-4 w-4" />
-                  </button>
+                <div className="flex-[2] min-w-0">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Nazwa umowy *
+                  </label>
+                  <input
+                    className="input"
+                    value={c.name}
+                    onChange={(e) => handleContract(i, 'name', e.target.value)}
+                  />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
+                <div className="flex-1 min-w-0">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Liczba godzin w umowie *
                     </label>
@@ -713,7 +702,7 @@ export default function ClientFormPage() {
                       <span className="text-sm text-gray-500 whitespace-nowrap">h / mies.</span>
                     </div>
                   </div>
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Stawka za godzinę
                     </label>
@@ -729,7 +718,14 @@ export default function ClientFormPage() {
                       <span className="text-sm text-gray-500 whitespace-nowrap">zł / h</span>
                     </div>
                   </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => removeContract(i)}
+                  className="p-2 text-gray-400 hover:text-red-500"
+                  title="Usuń umowę"
+                >
+                  <XMarkIcon className="h-4 w-4" />
+                </button>
               </div>
             ))}
             {form.contracts.length === 0 && (
