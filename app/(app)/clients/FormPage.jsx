@@ -679,8 +679,8 @@ export default function ClientFormPage() {
                 {/* Nagłówek — wspólna siatka z wierszami umów */}
                 <div className={`${CONTRACT_GRID} items-end px-3 text-xs font-medium text-gray-500`}>
                   <span>Nazwa umowy *</span>
-                  <span>Liczba godzin w umowie (h / mies.) *</span>
-                  <span>Stawka za godzinę (zł / h)</span>
+                  <span>Liczba godzin w umowie *</span>
+                  <span>Stawka za godzinę</span>
                   <span className="w-8" />
                 </div>
                 {form.contracts.map((c, i) => (
