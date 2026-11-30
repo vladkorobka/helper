@@ -42,7 +42,7 @@ export const clientRepository = {
   findForDropdown() {
     return Client.find()
       .sort({ name: 1 })
-      .select('_id code name nip emails contactPerson tags contract');
+      .select('_id code name nip emails contactPerson tags contracts');
   },
 
   /**

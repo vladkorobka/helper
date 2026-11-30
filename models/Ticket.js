@@ -17,6 +17,8 @@ const ticketSchema = new mongoose.Schema(
     note: { type: String, default: '' },
     internalNote: { type: String, default: '' },
     service_type: { type: String, required: true, trim: true },
+    // Umowa klienta (`_id` z `Client.contracts`) — tylko gdy service_type === 'Umowa'.
+    contract: { type: mongoose.Schema.Types.ObjectId, default: null },
     priceType: { type: Number, default: 0 },
     category: { type: String, required: true, trim: true },
     commute: { type: Boolean, default: false },
@@ -35,6 +37,12 @@ ticketSchema.index({ date: -1, status: 1 });
 ticketSchema.index({ client: 1, date: -1 });
 ticketSchema.index({ executor: 1, date: -1 });
 ticketSchema.index({ status: 1 });
+ticketSchema.index({ contract: 1, date: -1 }, { sparse: true });
 ticketSchema.index({ createdAt: -1 });
+
+// Przy HMR w dev mongoose trzyma model ze STAREJ wersji schematu — rejestrujemy od nowa.
+if (process.env.NODE_ENV !== 'production' && mongoose.models.Ticket) {
+  mongoose.deleteModel('Ticket');
+}
 
 export const Ticket = mongoose.models.Ticket || mongoose.model('Ticket', ticketSchema);

@@ -30,6 +30,7 @@ const INITIAL = {
   note: '',
   internalNote: '',
   service_type: '',
+  contract: null,
   priceType: 0,
   category: '',
   commute: false,
@@ -40,6 +41,11 @@ const INITIAL = {
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Zlecenie na umowę: service_type = 'Umowa' + `contract` = _id umowy klienta.
+// W selekcie „Rodzaj usługi” umowy mają wartość `contract:<id>`.
+const CONTRACT_TYPE = 'Umowa';
+const CONTRACT_PREFIX = 'contract:';
 
 const TICKET_SKELETON_ROWS = [
   { cols: 2 },
@@ -128,6 +134,7 @@ export default function TicketFormPage() {
             note: data.note || '',
             internalNote: data.internalNote || '',
             service_type: data.service_type || '',
+            contract: data.contract || null,
             priceType: data.priceType || 0,
             category: data.category || '',
             commute: data.commute || false,
@@ -237,16 +244,30 @@ export default function TicketFormPage() {
   };
 
   const handleClientSelect = (client) => {
-    // Nowe zlecenie: rodzaj usługi wg umowy klienta (Umowa / Zlecenie).
-    const autoType = client.contract?.enabled ? 'Umowa' : 'Zlecenie';
+    // Nowe zlecenie: rodzaj usługi wg umów klienta — pierwsza umowa z listy,
+    // a gdy klient nie ma umów — „Zlecenie”.
+    const firstContract = client.contracts?.[0];
+    const typeUpdate = (p) => {
+      if (!isEdit) {
+        if (firstContract)
+          return { service_type: CONTRACT_TYPE, contract: firstContract._id };
+        if (settings.serviceTypes.includes('Zlecenie'))
+          return { service_type: 'Zlecenie', contract: null };
+        return { contract: null };
+      }
+      // Edycja: umowa poprzedniego klienta nie pasuje do nowego.
+      if (client._id === p.client) return {};
+      return {
+        contract:
+          p.service_type === CONTRACT_TYPE ? firstContract?._id || null : null,
+      };
+    };
     setForm((p) => ({
       ...p,
       client: client._id,
       email: client.emails?.[0] || p.email,
       orderedBy: '',
-      ...(!isEdit && settings.serviceTypes.includes(autoType)
-        ? { service_type: autoType }
-        : {}),
+      ...typeUpdate(p),
     }));
     setClientSearch(client.name);
     setClientDropdown(false);
@@ -308,29 +329,65 @@ export default function TicketFormPage() {
 
   const selectedClient = clients.find((c) => c._id === form.client);
 
-  // Wykorzystanie umowy klienta w miesiącu zlecenia przez inne zlecenia „Umowa”.
-  const contractActive =
-    form.service_type === 'Umowa' && !!selectedClient?.contract?.enabled;
+  const clientContracts = selectedClient?.contracts || [];
+  const selectedContract =
+    form.service_type === CONTRACT_TYPE && form.contract
+      ? clientContracts.find((c) => c._id === form.contract)
+      : null;
+
+  // Opcje „Rodzaj usługi”: klient z umowami → Zlecenie + nazwy umów;
+  // bez umów → typy z ustawień (jak dotychczas).
+  const serviceValue = form.contract
+    ? `${CONTRACT_PREFIX}${form.contract}`
+    : form.service_type;
+  const serviceOptions = clientContracts.length
+    ? [
+        { value: 'Zlecenie', label: 'Zlecenie' },
+        ...clientContracts.map((c) => ({
+          value: `${CONTRACT_PREFIX}${c._id}`,
+          label: c.name,
+        })),
+      ]
+    : settings.serviceTypes.map((t) => ({ value: t, label: t }));
+  // Edycja: zachowaj bieżącą wartość, nawet jeśli nie ma jej już na liście
+  // (np. umowa usunięta z kartoteki albo inny typ z ustawień).
+  if (serviceValue && !serviceOptions.some((o) => o.value === serviceValue))
+    serviceOptions.push({
+      value: serviceValue,
+      label: form.contract ? `${CONTRACT_TYPE} (usunięta)` : form.service_type,
+    });
+
+  const handleServiceChange = (val) =>
+    setForm((p) =>
+      val.startsWith(CONTRACT_PREFIX)
+        ? { ...p, service_type: CONTRACT_TYPE, contract: val.slice(CONTRACT_PREFIX.length) }
+        : { ...p, service_type: val, contract: null },
+    );
+
+  // Wykorzystanie wybranej umowy w miesiącu zlecenia przez inne zlecenia tej umowy.
   const [contractUsed, setContractUsed] = useState(null);
+  const selectedContractId = selectedContract?._id || null;
   useEffect(() => {
-    if (!contractActive) {
+    if (!selectedContractId) {
       setContractUsed(null);
       return;
     }
     let cancelled = false;
     api
       .get(`/clients/${form.client}/contract-usage`, {
-        params: { date: form.date, ...(isEdit ? { exclude: id } : {}) },
+        params: {
+          contract: selectedContractId,
+          date: form.date,
+          ...(isEdit ? { exclude: id } : {}),
+        },
       })
       .then(({ data }) => !cancelled && setContractUsed(data.usedMinutes))
       .catch(() => !cancelled && setContractUsed(null));
     return () => {
       cancelled = true;
     };
-  }, [contractActive, form.client, form.date, isEdit, id]);
-  const contractLimit = Math.round(
-    (selectedClient?.contract?.hoursPerMonth || 0) * 60,
-  );
+  }, [selectedContractId, form.client, form.date, isEdit, id]);
+  const contractLimit = Math.round((selectedContract?.hoursPerMonth || 0) * 60);
 
   const emailCandidate = form.email.trim().toLowerCase();
   const canAddEmail =
@@ -686,22 +743,15 @@ export default function TicketFormPage() {
                   Rodzaj usługi *
                 </label>
                 <CustomSelect
-                  value={form.service_type}
-                  onChange={(val) =>
-                    setForm((p) => ({ ...p, service_type: val }))
-                  }
-                  options={[
-                    ...settings.serviceTypes.map((t) => ({
-                      value: t,
-                      label: t,
-                    })),
-                  ]}
+                  value={serviceValue}
+                  onChange={handleServiceChange}
+                  options={serviceOptions}
                   placeholder="Wybierz..."
                 />
-                {contractActive && contractUsed != null && (
+                {selectedContract && contractUsed != null && (
                   <p className="text-xs text-sky-600 mt-1">
-                    Umowa klienta: wykorzystano {contractUsed} min (wyłącznie) z{' '}
-                    {contractLimit} min
+                    {selectedContract.name}: wykorzystano {contractUsed} min
+                    (wyłącznie) z {contractLimit} min
                   </p>
                 )}
               </div>

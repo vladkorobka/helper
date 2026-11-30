@@ -4,7 +4,7 @@ import '../models/Client.js';
 import '../models/Employee.js';
 
 const POPULATE_OPTIONS = [
-  { path: 'client', select: 'code name notes emails contract' },
+  { path: 'client', select: 'code name notes emails contracts' },
   { path: 'executor', select: 'name surname' },
   { path: 'createdBy', select: 'name surname' },
 ];

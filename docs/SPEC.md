@@ -38,13 +38,15 @@
 
 Додавання однієї адреси: `POST /api/clients/:id/emails` `{ email }` → `{ emails, added }`. Атомарно (`$addToSet`), доступ для `clients` **або** `tickets` (щоб можна було дописати адресу прямо з форми Zlecenia). Якщо адреса вже є — `added: false`, БД не змінюється.
 
-**`contract`** (Umowa) — `{ enabled, hoursPerMonth, hourlyRate }`, за замовчуванням вимкнено (`enabled: false`). `hoursPerMonth` — «Liczba godzin w umowie» (пул годин **на місяць**), `hourlyRate` — «Stawka za godzinę». Вмикається Switch-ем у секції «Umowa» форми клієнта.
+**`contracts`** (Umowy) — масив умов `[{ _id, name, hoursPerMonth, hourlyRate }]`, за замовчуванням порожній. `name` — «Nazwa umowy» (обов'язкове), `hoursPerMonth` — «Liczba godzin w umowie» (пул годин **на місяць**, > 0), `hourlyRate` — «Stawka za godzinę». У секції «Umowa» форми клієнта умови додаються кнопкою «Dodaj umowę», редагуються і видаляються. `_id` умови зберігається при редагуванні — на нього посилаються тікети. Клієнт «має умову», якщо `contracts.length > 0`. (Міграція зі старого одиночного `contract`: `scripts/migrate-client-contracts.mjs`, умова отримала назву «Umowa».)
 
-**Звіт для тікета типу «Umowa»**: якщо `service_type === 'Umowa'` і в клієнта `contract.enabled`, у email-протоколі рядок «Cena usługi za h/szt» замінюється на «Wykorzystano: X min z Y min», де X = сума `duration` **усіх** тікетів «Umowa» цього клієнта в місяці дати тікета (включно з поточним, незалежно від порядку дат — рапорт заднім числом теж показує повну суму), Y = `hoursPerMonth × 60`. Логіка — `getContractUsage()` у `services/ticket.service.js`. Якщо умова вимкнена — звіт без змін.
+**Тікет на умову**: `service_type === 'Umowa'` + `contract` = `_id` умови клієнта. Для інших типів `contract = null` (нормалізується в `ticket.service.js`).
 
-**Автовибір у новому тікеті**: при виборі клієнта (лише для нового тікета) `service_type` автоматично стає «Umowa», якщо в клієнта `contract.enabled`, інакше «Zlecenie» (якщо такі значення є в `Settings.serviceTypes`). При редагуванні тікета не змінюється.
+**Звіт для тікета на умову**: якщо в тікета є `contract` і така умова існує в клієнта, у email-протоколі рядок «Cena usługi za h/szt» замінюється на «Wykorzystano: X min z Y min», де X = сума `duration` **усіх** тікетів **цієї умови** в місяці дати тікета (включно з поточним, незалежно від порядку дат), Y = `hoursPerMonth × 60` цієї умови. Логіка — `getContractUsage()` у `services/ticket.service.js`. Якщо умову видалено — звіт без змін.
 
-**Підказка у формі тікета**: при виборі «Umowa» для клієнта з увімкненою умовою під «Rodzaj usługi» показується один рядок «Umowa klienta: wykorzystano X min (wyłącznie) z Y min», де X — хвилини **інших** тікетів Umowa за місяць дати тікета (без поточного). Дані з `GET /api/clients/:id/contract-usage?date=YYYY-MM-DD&exclude=<ticketId>` → `{ usedMinutes }` (доступ `clients` або `tickets`).
+**Rodzaj usługi у формі тікета**: для клієнта з умовами до вибору «Zlecenie» + назви всіх умов (значення в селекті `contract:<id>`); для клієнта без умов — типи з `Settings.serviceTypes`, як раніше. Автовибір у новому тікеті: перша умова клієнта, інакше «Zlecenie». При редагуванні тип не змінюється (лише при зміні клієнта умова попереднього клієнта скидається); значення, якого вже немає в списку, показується як є (умова — «Umowa (usunięta)»).
+
+**Підказка у формі тікета**: при виборі умови під «Rodzaj usługi» показується «<Nazwa umowy>: wykorzystano X min (wyłącznie) z Y min», де X — хвилини **інших** тікетів цієї умови за місяць дати тікета. Дані з `GET /api/clients/:id/contract-usage?contract=<contractId>&date=YYYY-MM-DD&exclude=<ticketId>` → `{ usedMinutes }` (доступ `clients` або `tickets`).
 
 ### Program — `models/Program.js`
 `code` (унікальний), `name`, `categories[]`. Довідник ПЗ, яке обслуговується (ERP, FK, kadrowe, magazynowe тощо).

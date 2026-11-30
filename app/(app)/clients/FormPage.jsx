@@ -14,7 +14,6 @@ import {
 } from '@heroicons/react/24/outline';
 import CustomSelect from '../../../components/ui/CustomSelect.jsx';
 import FormPageSkeleton from '../../../components/ui/FormPageSkeleton.jsx';
-import Switch from '../../../components/ui/Switch.jsx';
 
 const INITIAL = {
   code: '',
@@ -28,8 +27,10 @@ const INITIAL = {
   contactPerson: [''],
   tags: [],
   programs: [],
-  contract: { enabled: false, hoursPerMonth: '', hourlyRate: '' },
+  contracts: [],
 };
+
+const EMPTY_CONTRACT = { name: '', hoursPerMonth: '', hourlyRate: '' };
 
 export default function ClientFormPage() {
   const { id } = useParams();
@@ -79,11 +80,12 @@ export default function ClientFormPage() {
                 employee: p.employee || '',
                 email: p.email || '',
               })) || [],
-            contract: {
-              enabled: !!data.contract?.enabled,
-              hoursPerMonth: data.contract?.hoursPerMonth || '',
-              hourlyRate: data.contract?.hourlyRate || '',
-            },
+            contracts: (data.contracts || []).map((c) => ({
+              _id: c._id,
+              name: c.name || '',
+              hoursPerMonth: c.hoursPerMonth || '',
+              hourlyRate: c.hourlyRate || '',
+            })),
           });
         })
         .catch((err) => toast.error(getErrorMessage(err)))
@@ -94,8 +96,18 @@ export default function ClientFormPage() {
   const handleField = (field, value) =>
     setForm((p) => ({ ...p, [field]: value }));
 
-  const handleContract = (field, value) =>
-    setForm((p) => ({ ...p, contract: { ...p.contract, [field]: value } }));
+  const handleContract = (i, field, value) =>
+    setForm((p) => {
+      const arr = [...p.contracts];
+      arr[i] = { ...arr[i], [field]: value };
+      return { ...p, contracts: arr };
+    });
+
+  const addContract = () =>
+    setForm((p) => ({ ...p, contracts: [...p.contracts, { ...EMPTY_CONTRACT }] }));
+
+  const removeContract = (i) =>
+    setForm((p) => ({ ...p, contracts: p.contracts.filter((_, j) => j !== i) }));
 
   const handleContact = (i, value) => {
     setForm((p) => {
@@ -201,9 +213,15 @@ export default function ClientFormPage() {
       return;
     }
 
-    if (form.contract.enabled && !(Number(form.contract.hoursPerMonth) > 0)) {
-      toast.error('Podaj liczbę godzin w umowie');
-      return;
+    for (const c of form.contracts) {
+      if (!c.name.trim()) {
+        toast.error('Podaj nazwę umowy');
+        return;
+      }
+      if (!(Number(c.hoursPerMonth) > 0)) {
+        toast.error(`Podaj liczbę godzin w umowie „${c.name.trim()}”`);
+        return;
+      }
     }
 
     setSaving(true);
@@ -213,11 +231,13 @@ export default function ClientFormPage() {
         emails,
         contactPerson,
         programs: form.programs.filter((p) => p.program),
-        contract: {
-          enabled: form.contract.enabled,
-          hoursPerMonth: Number(form.contract.hoursPerMonth) || 0,
-          hourlyRate: Number(form.contract.hourlyRate) || 0,
-        },
+        // `_id` istniejących umów zostaje — zlecenia odwołują się do niego.
+        contracts: form.contracts.map((c) => ({
+          ...(c._id ? { _id: c._id } : {}),
+          name: c.name.trim(),
+          hoursPerMonth: Number(c.hoursPerMonth) || 0,
+          hourlyRate: Number(c.hourlyRate) || 0,
+        })),
       };
       if (isEdit) {
         await api.put(`/clients/${id}`, payload);
@@ -643,47 +663,76 @@ export default function ClientFormPage() {
               <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">
                 Umowa
               </h2>
-              <Switch
-                checked={form.contract.enabled}
-                onChange={(v) => handleContract('enabled', v)}
-              />
+              <button
+                type="button"
+                onClick={addContract}
+                className="btn-ghost text-xs"
+              >
+                <PlusIcon className="h-3.5 w-3.5" /> Dodaj umowę
+              </button>
             </div>
-            {form.contract.enabled ? (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Liczba godzin w umowie *
-                  </label>
-                  <div className="flex items-center gap-2">
+            {form.contracts.map((c, i) => (
+              <div
+                key={c._id || `new-${i}`}
+                className="p-3 bg-gray-50/60 rounded-xl space-y-3"
+              >
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Nazwa umowy *
+                    </label>
                     <input
-                      type="number"
-                      min={0}
-                      step="0.5"
-                      className="input flex-1"
-                      value={form.contract.hoursPerMonth}
-                      onChange={(e) => handleContract('hoursPerMonth', e.target.value)}
+                      className="input"
+                      value={c.name}
+                      onChange={(e) => handleContract(i, 'name', e.target.value)}
                     />
-                    <span className="text-sm text-gray-500 whitespace-nowrap">h / mies.</span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => removeContract(i)}
+                    className="p-2 text-gray-400 hover:text-red-500"
+                    title="Usuń umowę"
+                  >
+                    <XMarkIcon className="h-4 w-4" />
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Stawka za godzinę
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      className="input flex-1"
-                      value={form.contract.hourlyRate}
-                      onChange={(e) => handleContract('hourlyRate', e.target.value)}
-                    />
-                    <span className="text-sm text-gray-500 whitespace-nowrap">zł / h</span>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Liczba godzin w umowie *
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.5"
+                        className="input flex-1"
+                        value={c.hoursPerMonth}
+                        onChange={(e) => handleContract(i, 'hoursPerMonth', e.target.value)}
+                      />
+                      <span className="text-sm text-gray-500 whitespace-nowrap">h / mies.</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Stawka za godzinę
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        className="input flex-1"
+                        value={c.hourlyRate}
+                        onChange={(e) => handleContract(i, 'hourlyRate', e.target.value)}
+                      />
+                      <span className="text-sm text-gray-500 whitespace-nowrap">zł / h</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            ) : (
+            ))}
+            {form.contracts.length === 0 && (
               <p className="text-sm text-gray-400">Klient nie ma umowy</p>
             )}
           </div>

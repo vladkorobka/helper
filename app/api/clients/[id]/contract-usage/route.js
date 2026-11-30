@@ -4,15 +4,14 @@ import { getAuthUser, attachAuthCookie } from '../../../../../lib/auth.js';
 import { ticketService } from '../../../../../services/ticket.service.js';
 
 /**
- * GET /api/clients/:id/contract-usage?date=YYYY-MM-DD&exclude=<ticketId>
+ * GET /api/clients/:id/contract-usage?contract=<contractId>&date=YYYY-MM-DD&exclude=<ticketId>
  *
- * Minuty wykorzystane z umowy klienta w miesiącu `date` przez inne zlecenia
- * „Umowa” (podpowiedź w formularzu zlecenia). Dostępny także z uprawnieniem
- * `tickets`.
+ * Minuty wykorzystane z umowy `contract` klienta w miesiącu `date` przez inne
+ * zlecenia tej umowy (podpowiedź w formularzu zlecenia). Dostępny także
+ * z uprawnieniem `tickets`.
  */
-export async function GET(request, { params }) {
+export async function GET(request) {
   try {
-    const { id } = await params;
     await connectDB();
     const { user, newToken } = await getAuthUser(request);
 
@@ -24,7 +23,7 @@ export async function GET(request, { params }) {
 
     const { searchParams } = new URL(request.url);
     const usage = await ticketService.contractUsage(
-      id,
+      searchParams.get('contract'),
       searchParams.get('date'),
       searchParams.get('exclude'),
     );

@@ -13,35 +13,47 @@ function computeStatus(reportSent, invoiced) {
 export const CONTRACT_SERVICE_TYPE = 'Umowa';
 
 /**
- * Wykorzystanie umowy klienta w miesiącu zlecenia: suma czasu WSZYSTKICH
- * zleceń typu „Umowa” tego klienta z tego miesiąca (łącznie z bieżącym),
+ * Wykorzystanie umowy w miesiącu zlecenia: suma czasu WSZYSTKICH zleceń
+ * przypisanych do tej samej umowy klienta z tego miesiąca (łącznie z bieżącym),
  * niezależnie od kolejności dat — raport wysłany wstecznie też pokazuje całość.
- * Zwraca null, gdy zlecenie nie jest typu „Umowa” lub klient nie ma
- * włączonej umowy — wtedy raport wygląda jak dotychczas.
+ * Zwraca null, gdy zlecenie nie jest typu „Umowa” albo umowa nie istnieje
+ * (np. została usunięta z kartoteki) — wtedy raport wygląda jak dotychczas.
  */
 async function getContractUsage(ticket) {
-  const client = ticket.client;
-  if (ticket.service_type !== CONTRACT_SERVICE_TYPE || !client?.contract?.enabled)
-    return null;
+  if (ticket.service_type !== CONTRACT_SERVICE_TYPE || !ticket.contract) return null;
+  const contract = ticket.client?.contracts?.find(
+    (c) => String(c._id) === String(ticket.contract),
+  );
+  if (!contract) return null;
 
   return {
-    usedMinutes: await sumContractMinutes(client._id, new Date(ticket.date)),
-    limitMinutes: Math.round((client.contract.hoursPerMonth || 0) * 60),
+    usedMinutes: await sumContractMinutes(ticket.contract, new Date(ticket.date)),
+    limitMinutes: Math.round((contract.hoursPerMonth || 0) * 60),
   };
 }
 
-/** Suma minut zleceń „Umowa” klienta w miesiącu daty `date` (opcjonalnie bez `excludeId`). */
-function sumContractMinutes(clientId, date, excludeId) {
+/** Suma minut zleceń danej umowy w miesiącu daty `date` (opcjonalnie bez `excludeId`). */
+function sumContractMinutes(contractId, date, excludeId) {
   const start = new Date(date.getFullYear(), date.getMonth(), 1);
   const end = new Date(date.getFullYear(), date.getMonth() + 1, 1);
   const match = {
-    client: new mongoose.Types.ObjectId(String(clientId)),
+    contract: new mongoose.Types.ObjectId(String(contractId)),
     service_type: CONTRACT_SERVICE_TYPE,
     date: { $gte: start, $lt: end },
   };
   if (excludeId && mongoose.Types.ObjectId.isValid(excludeId))
     match._id = { $ne: new mongoose.Types.ObjectId(String(excludeId)) };
   return ticketRepository.sumDuration(match);
+}
+
+/** Umowa ma sens tylko dla zleceń typu „Umowa”; dla pozostałych — null. */
+function normalizeContract({ service_type, contract }) {
+  const id = contract?._id ?? contract;
+  return service_type === CONTRACT_SERVICE_TYPE &&
+    id &&
+    mongoose.Types.ObjectId.isValid(String(id))
+    ? String(id)
+    : null;
 }
 
 async function sendReport(ticket) {
@@ -123,16 +135,16 @@ export const ticketService = {
   },
 
   /**
-   * Czas już wykorzystany z umowy klienta w miesiącu `dateStr` (YYYY-MM-DD)
-   * przez INNE zlecenia „Umowa” (bez `excludeId` — edytowanego zlecenia).
+   * Czas już wykorzystany z umowy `contractId` w miesiącu `dateStr` (YYYY-MM-DD)
+   * przez INNE zlecenia tej umowy (bez `excludeId` — edytowanego zlecenia).
    */
-  async contractUsage(clientId, dateStr, excludeId) {
+  async contractUsage(contractId, dateStr, excludeId) {
     await connectDB();
-    if (!mongoose.Types.ObjectId.isValid(clientId))
-      throw Object.assign(new Error('Nieprawidłowy klient'), { statusCode: 400 });
+    if (!mongoose.Types.ObjectId.isValid(contractId))
+      throw Object.assign(new Error('Nieprawidłowa umowa'), { statusCode: 400 });
     const [y, m, d] = String(dateStr || '').split('-').map(Number);
     const date = y && m ? new Date(y, m - 1, d || 1) : new Date();
-    return { usedMinutes: await sumContractMinutes(clientId, date, excludeId) };
+    return { usedMinutes: await sumContractMinutes(contractId, date, excludeId) };
   },
 
   async getById(id) {
@@ -152,6 +164,7 @@ export const ticketService = {
 
     const ticket = await ticketRepository.create({
       ...data,
+      contract: normalizeContract(data),
       reportSent,
       invoiced,
       status: computeStatus(reportSent, invoiced),
@@ -183,6 +196,9 @@ export const ticketService = {
 
     const payload = {
       ...data,
+      ...('service_type' in data || 'contract' in data
+        ? { contract: normalizeContract({ ...existing.toObject(), ...data }) }
+        : {}),
       reportSent,
       invoiced,
       status: computeStatus(reportSent, invoiced),
