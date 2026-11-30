@@ -30,6 +30,9 @@ const INITIAL = {
   contracts: [],
 };
 
+// Wspólna siatka nagłówka i wierszy umów (jak tabela).
+const CONTRACT_GRID = 'grid grid-cols-[2fr_1fr_1fr_auto] gap-3';
+
 const EMPTY_CONTRACT = { name: '', hoursPerMonth: '', hourlyRate: '' };
 
 export default function ClientFormPage() {
@@ -671,63 +674,56 @@ export default function ClientFormPage() {
                 <PlusIcon className="h-3.5 w-3.5" /> Dodaj umowę
               </button>
             </div>
-            {form.contracts.map((c, i) => (
-              <div
-                key={c._id || `new-${i}`}
-                className="p-3 bg-gray-50/60 rounded-xl flex items-end gap-3"
-              >
-                <div className="flex-[2] min-w-0">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Nazwa umowy *
-                  </label>
-                  <input
-                    className="input"
-                    value={c.name}
-                    onChange={(e) => handleContract(i, 'name', e.target.value)}
-                  />
+            {form.contracts.length > 0 && (
+              <div className="space-y-2">
+                {/* Nagłówek — wspólna siatka z wierszami umów */}
+                <div className={`${CONTRACT_GRID} items-end px-3 text-xs font-medium text-gray-500`}>
+                  <span>Nazwa umowy *</span>
+                  <span>Liczba godzin w umowie (h / mies.) *</span>
+                  <span>Stawka za godzinę (zł / h)</span>
+                  <span className="w-8" />
                 </div>
-                <div className="flex-1 min-w-0">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Liczba godzin w umowie *
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.5"
-                        className="input flex-1"
-                        value={c.hoursPerMonth}
-                        onChange={(e) => handleContract(i, 'hoursPerMonth', e.target.value)}
-                      />
-                      <span className="text-sm text-gray-500 whitespace-nowrap">h / mies.</span>
-                    </div>
+                {form.contracts.map((c, i) => (
+                  <div
+                    key={c._id || `new-${i}`}
+                    className={`${CONTRACT_GRID} items-center p-3 bg-gray-50/60 rounded-xl`}
+                  >
+                    <input
+                      className="input"
+                      value={c.name}
+                      onChange={(e) => handleContract(i, 'name', e.target.value)}
+                      aria-label="Nazwa umowy"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.5"
+                      className="input"
+                      value={c.hoursPerMonth}
+                      onChange={(e) => handleContract(i, 'hoursPerMonth', e.target.value)}
+                      aria-label="Liczba godzin w umowie"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      className="input"
+                      value={c.hourlyRate}
+                      onChange={(e) => handleContract(i, 'hourlyRate', e.target.value)}
+                      aria-label="Stawka za godzinę"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeContract(i)}
+                      className="w-8 p-2 text-gray-400 hover:text-red-500"
+                      title="Usuń umowę"
+                    >
+                      <XMarkIcon className="h-4 w-4" />
+                    </button>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Stawka za godzinę
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        className="input flex-1"
-                        value={c.hourlyRate}
-                        onChange={(e) => handleContract(i, 'hourlyRate', e.target.value)}
-                      />
-                      <span className="text-sm text-gray-500 whitespace-nowrap">zł / h</span>
-                    </div>
-                  </div>
-                <button
-                  type="button"
-                  onClick={() => removeContract(i)}
-                  className="p-2 text-gray-400 hover:text-red-500"
-                  title="Usuń umowę"
-                >
-                  <XMarkIcon className="h-4 w-4" />
-                </button>
+                ))}
               </div>
-            ))}
+            )}
             {form.contracts.length === 0 && (
               <p className="text-sm text-gray-400">Klient nie ma umowy</p>
             )}
