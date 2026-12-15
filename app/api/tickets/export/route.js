@@ -3,6 +3,8 @@ import { connectDB } from '../../../../lib/db.js';
 import { getAuthUser, attachAuthCookie, requirePermission } from '../../../../lib/auth.js';
 import { ticketService } from '../../../../services/ticket.service.js';
 
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
 export async function GET(request) {
   try {
     await connectDB();
@@ -12,13 +14,26 @@ export async function GET(request) {
       return NextResponse.json({ message: 'Brak uprawnień do eksportu CSV' }, { status: 403 });
     }
     const { searchParams } = new URL(request.url);
-    const date = searchParams.get('date'); // MM-YYYY
-    if (!date || !/^\d{2}-\d{4}$/.test(date)) {
-      return NextResponse.json({ message: 'Nieprawidłowy parametr date (oczekiwany: MM-YYYY)' }, { status: 400 });
+    const from = searchParams.get('from'); // YYYY-MM-DD
+    const to = searchParams.get('to'); // YYYY-MM-DD
+    if (!from || !to || !YMD.test(from) || !YMD.test(to)) {
+      return NextResponse.json(
+        { message: 'Nieprawidłowe parametry from/to (oczekiwany format: YYYY-MM-DD)' },
+        { status: 400 }
+      );
     }
-    const [mm, yyyy] = date.split('-');
-    const csv = await ticketService.exportCsv(date);
-    const filename = `raport ${yyyy}-${mm}.csv`;
+    if (from > to) {
+      return NextResponse.json(
+        { message: 'Początek okresu nie może być późniejszy niż koniec' },
+        { status: 400 }
+      );
+    }
+    const clientIds = (searchParams.get('clients') || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const csv = await ticketService.exportCsv({ from, to, clientIds });
+    const filename = `raport ${from}_${to}.csv`;
     const response = new NextResponse(csv, {
       status: 200,
       headers: {

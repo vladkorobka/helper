@@ -47,7 +47,7 @@ function buildCalendar(year, month) {
 
 const NAV_BTN_STYLE = { background: 'rgba(255,255,255,0)' };
 
-export default function GlassDatePicker({ value, onChange }) {
+export default function GlassDatePicker({ value, onChange, align = 'left' }) {
   const selectedDate = parseYMD(value);
   const today = new Date();
 
@@ -120,7 +120,7 @@ export default function GlassDatePicker({ value, onChange }) {
 
       {open && (
         <div
-          className="absolute top-full mt-1 left-0 z-30 p-4 w-72"
+          className={`absolute top-full mt-1 ${align === 'right' ? 'right-0' : 'left-0'} z-30 p-4 w-72`}
           style={{
             background: 'rgba(255,255,255,0.90)',
             backdropFilter: 'blur(28px)',

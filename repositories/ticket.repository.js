@@ -58,8 +58,10 @@ export const ticketRepository = {
     return Ticket.aggregate(pipeline);
   },
 
+  /** `match` operuje na polach surowego dokumentu (date, client) — przed $lookup. */
   async findForExport(match) {
     const pipeline = [
+      { $match: match },
       {
         $lookup: {
           from: 'clients',
@@ -78,7 +80,6 @@ export const ticketRepository = {
         },
       },
       { $unwind: { path: '$executor', preserveNullAndEmptyArrays: true } },
-      { $match: match },
       { $sort: { date: 1 } },
       {
         $project: {
@@ -101,6 +102,12 @@ export const ticketRepository = {
       },
     ];
     return Ticket.aggregate(pipeline);
+  },
+
+  /** Data najstarszego zlecenia w bazie (lub null, gdy brak zleceń). */
+  async findOldestDate() {
+    const t = await Ticket.findOne({}, { date: 1 }).sort({ date: 1 }).lean();
+    return t?.date || null;
   },
 
   /** Suma `duration` (min) zleceń spełniających `match`. */

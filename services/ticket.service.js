@@ -217,14 +217,44 @@ export const ticketService = {
     return ticket;
   },
 
-  async exportCsv(date) {
+  async getOldestDate() {
     await connectDB();
-    const [mm, yyyy] = date.split('-');
-    const start = new Date(parseInt(yyyy), parseInt(mm) - 1, 1);
-    const end = new Date(parseInt(yyyy), parseInt(mm), 1);
-    const tickets = await ticketRepository.findForExport({
-      date: { $gte: start, $lt: end },
-    });
+    return ticketRepository.findOldestDate();
+  },
+
+  /**
+   * Eksport CSV za okres [from, to] (YYYY-MM-DD, oba dni włącznie),
+   * opcjonalnie zawężony do listy klientów (pusta lista = wszyscy).
+   */
+  async exportCsv({ from, to, clientIds = [] }) {
+    await connectDB();
+    const parse = (s) => {
+      const [y, m, d] = s.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    };
+    const start = parse(from);
+    const endDay = parse(to);
+    if (start > endDay)
+      throw Object.assign(
+        new Error('Początek okresu nie może być późniejszy niż koniec'),
+        { statusCode: 400 },
+      );
+    const end = new Date(
+      endDay.getFullYear(),
+      endDay.getMonth(),
+      endDay.getDate() + 1,
+    );
+    const match = { date: { $gte: start, $lt: end } };
+    if (clientIds.length) {
+      if (!clientIds.every((id) => mongoose.isValidObjectId(id)))
+        throw Object.assign(new Error('Nieprawidłowy identyfikator klienta'), {
+          statusCode: 400,
+        });
+      match.client = {
+        $in: clientIds.map((id) => new mongoose.Types.ObjectId(id)),
+      };
+    }
+    const tickets = await ticketRepository.findForExport(match);
 
     const esc = (v) => {
       const s = String(v ?? '').replace(/\r\n|\r|\n/g, ' ');

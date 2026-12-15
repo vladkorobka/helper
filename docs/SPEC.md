@@ -95,7 +95,7 @@ reportSent === true → 'sent'      (протокол надіслано)
 Фільтрація (`ticketService.list`): текстовий пошук (опис, код/назва/NIP/теги клієнта, ПІБ виконавця — regex escape-иться), клієнт, виконавець, статус, `needsInvoice`, місяць (`MM-YYYY`). Сортування за date/status/client/description/executor/createdAt, tie-break по `createdAt`.
 
 ### 2.5 Експорт CSV
-`exportCsv(MM-YYYY)` — тікети за місяць, роздільник `;`, UTF-8 BOM, поля польською (включно з «Wystawiona faktura» = `invoiced`). Доступ лише для `canExportCsv`.
+`exportCsv({from, to, clientIds})` — тікети за період `[from, to]` (YYYY-MM-DD, обидва дні включно; from ≤ to, інакше 400), опційно лише для вибраних клієнтів (порожньо = всі). У модалці за замовчуванням поточний місяць; якщо `from` раніше за найстаріший тікет (`GET /api/tickets/export/oldest`) — показується попередження. CSV: роздільник `;`, UTF-8 BOM, поля польською (включно з «Wystawiona faktura» = `invoiced`). Доступ лише для `canExportCsv`.
 
 ### 2.6 Zestawienie програм (список клієнтів по програмах)
 Звіт «хто з клієнтів має яку програму». Спільний формат: роздільник `;`, UTF-8 BOM, значення екрануються лапками за наявності `;` або `"`; `Biuro Rachunkowe` = `TRUE`/`FALSE`. Права — `programs`.
