@@ -61,6 +61,17 @@ async function sendReport(ticket) {
   return sendTicketReportEmail({ ticket, contractUsage });
 }
 
+/** Filtr „Faktura”: '' | 'true' | 'true_uninvoiced' | 'false'. */
+function applyInvoiceFilter(match, needsInvoice) {
+  if (needsInvoice === 'true') match.needsInvoice = true;
+  else if (needsInvoice === 'true_uninvoiced') {
+    match.needsInvoice = true;
+    match.invoiced = { $ne: true };
+  } else if (needsInvoice === 'false') match.needsInvoice = { $ne: true };
+}
+
+const STATUSES = ['waiting', 'sent', 'invoiced'];
+
 export const ticketService = {
   async list(query) {
     await connectDB();
@@ -108,11 +119,7 @@ export const ticketService = {
 
     if (status) match.status = status;
 
-    if (needsInvoice === 'true') match.needsInvoice = true;
-    else if (needsInvoice === 'true_uninvoiced') {
-      match.needsInvoice = true;
-      match.invoiced = { $ne: true };
-    } else if (needsInvoice === 'false') match.needsInvoice = { $ne: true };
+    applyInvoiceFilter(match, needsInvoice);
 
     const sortFieldMap = {
       createdAt: 'createdAt',
@@ -224,9 +231,10 @@ export const ticketService = {
 
   /**
    * Eksport CSV za okres [from, to] (YYYY-MM-DD, oba dni włącznie),
-   * opcjonalnie zawężony do listy klientów (pusta lista = wszyscy).
+   * opcjonalnie zawężony do listy klientów (pusta lista = wszyscy),
+   * statusu i filtra „Faktura” (puste = wszystkie).
    */
-  async exportCsv({ from, to, clientIds = [] }) {
+  async exportCsv({ from, to, clientIds = [], status = '', needsInvoice = '' }) {
     await connectDB();
     const parse = (s) => {
       const [y, m, d] = s.split('-').map(Number);
@@ -254,6 +262,14 @@ export const ticketService = {
         $in: clientIds.map((id) => new mongoose.Types.ObjectId(id)),
       };
     }
+    if (status) {
+      if (!STATUSES.includes(status))
+        throw Object.assign(new Error('Nieprawidłowy status'), {
+          statusCode: 400,
+        });
+      match.status = status;
+    }
+    applyInvoiceFilter(match, needsInvoice);
     const tickets = await ticketRepository.findForExport(match);
 
     const esc = (v) => {

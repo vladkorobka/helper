@@ -9,6 +9,11 @@ import { toast } from 'sonner';
 import api from '../../lib/api.js';
 import { getErrorMessage } from '../../lib/utils.js';
 import GlassDatePicker from './GlassDatePicker.jsx';
+import CustomSelect from '../ui/CustomSelect.jsx';
+import {
+  STATUS_FILTER_OPTIONS,
+  INVOICE_FILTER_OPTIONS,
+} from '../../lib/ticketFilters.js';
 
 function formatYMD(date) {
   const y = date.getFullYear();
@@ -30,6 +35,8 @@ export default function ExportCsvModal({ onClose }) {
   const [to, setTo] = useState(
     formatYMD(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
   );
+  const [status, setStatus] = useState(''); // '' = wszystkie
+  const [needsInvoice, setNeedsInvoice] = useState(''); // '' = wszystkie
   const [oldest, setOldest] = useState(null); // YYYY-MM-DD
   const [loading, setLoading] = useState(false);
 
@@ -97,6 +104,8 @@ export default function ExportCsvModal({ onClose }) {
       const params = new URLSearchParams({ from, to });
       if (selected.length)
         params.set('clients', selected.map((c) => c._id).join(','));
+      if (status) params.set('status', status);
+      if (needsInvoice) params.set('needsInvoice', needsInvoice);
       const res = await api.get(`/tickets/export?${params}`, {
         responseType: 'blob',
       });
@@ -144,7 +153,7 @@ export default function ExportCsvModal({ onClose }) {
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
-        <p className="text-sm text-gray-500 mb-5">Wybierz okres i klientów raportu</p>
+        <p className="text-sm text-gray-500 mb-5">Wybierz okres, filtry i klientów raportu</p>
 
         {/* Okres */}
         <div className="grid grid-cols-2 gap-3">
@@ -171,6 +180,28 @@ export default function ExportCsvModal({ onClose }) {
             </span>
           </p>
         )}
+
+        {/* Status i faktura */}
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1.5">Status</label>
+            <CustomSelect
+              value={status}
+              onChange={setStatus}
+              options={STATUS_FILTER_OPTIONS}
+              placeholder="Wszystkie statusy"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 mb-1.5">Faktura</label>
+            <CustomSelect
+              value={needsInvoice}
+              onChange={setNeedsInvoice}
+              options={INVOICE_FILTER_OPTIONS}
+              placeholder="Faktura: wszystkie"
+            />
+          </div>
+        </div>
 
         {/* Klienci */}
         <div className="mt-4 mb-6">

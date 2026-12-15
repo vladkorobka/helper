@@ -7,6 +7,10 @@ import SortableHeader from '../../../components/shared/SortableHeader.jsx';
 import StatusBadge from '../../../components/shared/StatusBadge.jsx';
 import MonthYearPicker from '../../../components/shared/MonthYearPicker.jsx';
 import CustomSelect from '../../../components/ui/CustomSelect.jsx';
+import {
+  STATUS_FILTER_OPTIONS,
+  INVOICE_FILTER_OPTIONS,
+} from '../../../lib/ticketFilters.js';
 import ExportCsvModal from '../../../components/shared/ExportCsvModal.jsx';
 import api from '../../../lib/api.js';
 import { TICKETS_SCROLL_KEY } from '../../../lib/ticketsView.js';
@@ -267,12 +271,7 @@ export default function TicketsPage() {
                   onChange={(val) =>
                     setFilters((p) => ({ ...p, status: val }))
                   }
-                  options={[
-                    { value: '', label: 'Wszystkie statusy' },
-                    { value: 'waiting', label: 'Oczekujące' },
-                    { value: 'invoiced', label: 'Zafakturowane' },
-                    { value: 'sent', label: 'Wysłane' },
-                  ]}
+                  options={STATUS_FILTER_OPTIONS}
                   placeholder="Wszystkie statusy"
                 />
               </div>
@@ -283,15 +282,7 @@ export default function TicketsPage() {
                   onChange={(val) =>
                     setFilters((p) => ({ ...p, needsInvoice: val }))
                   }
-                  options={[
-                    { value: '', label: 'Faktura: wszystkie' },
-                    { value: 'true', label: 'Do fakturowania' },
-                    {
-                      value: 'true_uninvoiced',
-                      label: 'Do fakturowania (bez faktury)',
-                    },
-                    { value: 'false', label: 'Bez fakturowania' },
-                  ]}
+                  options={INVOICE_FILTER_OPTIONS}
                   placeholder="Faktura: wszystkie"
                 />
               </div>

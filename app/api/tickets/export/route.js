@@ -32,7 +32,13 @@ export async function GET(request) {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    const csv = await ticketService.exportCsv({ from, to, clientIds });
+    const csv = await ticketService.exportCsv({
+      from,
+      to,
+      clientIds,
+      status: searchParams.get('status') || '',
+      needsInvoice: searchParams.get('needsInvoice') || '',
+    });
     const filename = `raport ${from}_${to}.csv`;
     const response = new NextResponse(csv, {
       status: 200,
