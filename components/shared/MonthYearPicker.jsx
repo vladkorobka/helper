@@ -21,7 +21,12 @@ function buildYears(selectedYear) {
  * Wybór miesiąca i roku. Z `yearOnly` — tylko rok (od 2026);
  * miesiąc z `value` zostaje zachowany, żeby po wyłączeniu trybu wrócić do niego.
  */
-export default function MonthYearPicker({ value, onChange, yearOnly = false }) {
+export default function MonthYearPicker({
+  value,
+  onChange,
+  yearOnly = false,
+  bare = false, // bez własnej ramki — gdy picker jest częścią większej grupy
+}) {
   const date = value instanceof Date ? value : new Date(value);
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(date.getFullYear());
@@ -56,12 +61,16 @@ export default function MonthYearPicker({ value, onChange, yearOnly = false }) {
         type="button"
         onClick={handleOpen}
         className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg transition text-gray-700"
-        style={{
-          background: 'rgba(255,255,255,0.55)',
-          border: '1px solid rgba(203,213,225,0.6)',
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
-        }}
+        style={
+          bare
+            ? undefined
+            : {
+                background: 'rgba(255,255,255,0.55)',
+                border: '1px solid rgba(203,213,225,0.6)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+              }
+        }
       >
         <CalendarDaysIcon className="h-4 w-4 text-gray-400" />
         {moment(date).format(yearOnly ? 'YYYY' : 'MM/YYYY')}

@@ -248,32 +248,39 @@ export default function TicketsPage() {
           >
             <div className="flex flex-wrap gap-3 justify-center pt-2 pb-1">
               {/* Month picker */}
-              <MonthYearPicker
-                value={month}
-                onChange={setMonth}
-                yearOnly={wholeYear}
-              />
-              <label
-                className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg text-gray-700 cursor-pointer select-none"
+              {/* Okres: miesiąc / cały rok — jedna grupa */}
+              <div
+                className="flex items-stretch rounded-lg"
                 style={{
                   background: 'rgba(255,255,255,0.55)',
                   border: '1px solid rgba(203,213,225,0.6)',
+                  backdropFilter: 'blur(8px)',
+                  WebkitBackdropFilter: 'blur(8px)',
                 }}
               >
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-blue-600 cursor-pointer"
-                  checked={wholeYear}
-                  onChange={(e) => {
-                    const on = e.target.checked;
-                    setWholeYear(on);
-                    // Lata dostępne od 2026 — wcześniejszy rok przesuwamy.
-                    if (on && month.getFullYear() < 2026)
-                      setMonth(new Date(2026, month.getMonth(), 1));
-                  }}
+                <MonthYearPicker
+                  value={month}
+                  onChange={setMonth}
+                  yearOnly={wholeYear}
+                  bare
                 />
-                Cały rok
-              </label>
+                <div className="w-px my-1.5 bg-slate-300/60" />
+                <label className="flex items-center gap-1.5 px-3 text-[13px] leading-none text-gray-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    className="m-0 h-3.5 w-3.5 accent-blue-600 cursor-pointer"
+                    checked={wholeYear}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setWholeYear(on);
+                      // Lata dostępne od 2026 — wcześniejszy rok przesuwamy.
+                      if (on && month.getFullYear() < 2026)
+                        setMonth(new Date(2026, month.getMonth(), 1));
+                    }}
+                  />
+                  Cały rok
+                </label>
+              </div>
 
               {/* <select className="input w-auto px-3 py-1.5 rounded-xl" value={filters.client}
                 onChange={(e) => setFilters((p) => ({ ...p, client: e.target.value }))}>
