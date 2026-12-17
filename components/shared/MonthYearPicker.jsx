@@ -8,7 +8,20 @@ const MONTHS = [
   'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru',
 ];
 
-export default function MonthYearPicker({ value, onChange }) {
+const FIRST_YEAR = 2026;
+
+function buildYears(selectedYear) {
+  const last = Math.max(new Date().getFullYear(), selectedYear, FIRST_YEAR);
+  const years = [];
+  for (let y = FIRST_YEAR; y <= last; y++) years.push(y);
+  return years;
+}
+
+/**
+ * Wybór miesiąca i roku. Z `yearOnly` — tylko rok (od 2026);
+ * miesiąc z `value` zostaje zachowany, żeby po wyłączeniu trybu wrócić do niego.
+ */
+export default function MonthYearPicker({ value, onChange, yearOnly = false }) {
   const date = value instanceof Date ? value : new Date(value);
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(date.getFullYear());
@@ -25,6 +38,11 @@ export default function MonthYearPicker({ value, onChange }) {
   const handleOpen = () => {
     setViewYear(date.getFullYear());
     setOpen((v) => !v);
+  };
+
+  const handleSelectYear = (year) => {
+    onChange(new Date(year, date.getMonth(), 1));
+    setOpen(false);
   };
 
   const handleSelect = (monthIdx) => {
@@ -46,7 +64,7 @@ export default function MonthYearPicker({ value, onChange }) {
         }}
       >
         <CalendarDaysIcon className="h-4 w-4 text-gray-400" />
-        {moment(date).format('MM/YYYY')}
+        {moment(date).format(yearOnly ? 'YYYY' : 'MM/YYYY')}
       </button>
 
       {open && (
@@ -61,6 +79,43 @@ export default function MonthYearPicker({ value, onChange }) {
             boxShadow: '0 8px 32px rgba(59,130,246,0.13)',
           }}
         >
+          {yearOnly ? (
+            <div className="grid grid-cols-3 gap-1.5">
+              {buildYears(date.getFullYear()).map((y) => {
+                const isSelected = date.getFullYear() === y;
+                const isNow = new Date().getFullYear() === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    onClick={() => handleSelectYear(y)}
+                    className={`py-2 text-sm rounded-lg font-medium transition select-none tabular-nums ${
+                      isSelected
+                        ? 'text-white shadow-sm'
+                        : isNow
+                        ? 'text-blue-600 font-semibold'
+                        : 'text-gray-700'
+                    }`}
+                    style={{
+                      background: isSelected
+                        ? 'linear-gradient(135deg,#3b82f6,#2563eb)'
+                        : undefined,
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected)
+                        e.currentTarget.style.background = 'rgba(219,234,254,0.8)';
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected) e.currentTarget.style.background = '';
+                    }}
+                  >
+                    {y}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+          <>
           {/* Year nav */}
           <div className="flex items-center justify-between mb-3">
             <button
@@ -125,6 +180,8 @@ export default function MonthYearPicker({ value, onChange }) {
               );
             })}
           </div>
+          </>
+          )}
         </div>
       )}
     </div>

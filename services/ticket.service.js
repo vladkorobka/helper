@@ -82,13 +82,18 @@ export const ticketService = {
       status,
       needsInvoice,
       date,
+      year,
       sortField = 'date',
       sortOrder = 'desc',
     } = query;
 
     const match = {};
 
-    if (date) {
+    if (year && /^\d{4}$/.test(year)) {
+      // „Cały rok” — ignoruje miesiąc
+      const y = parseInt(year);
+      match.date = { $gte: new Date(y, 0, 1), $lt: new Date(y + 1, 0, 1) };
+    } else if (date) {
       const [mm, yyyy] = date.split('-');
       const start = new Date(parseInt(yyyy), parseInt(mm) - 1, 1);
       const end = new Date(parseInt(yyyy), parseInt(mm), 1);
@@ -138,7 +143,13 @@ export const ticketService = {
         ? { createdAt: dir }
         : { [primaryField]: dir, createdAt: dir };
 
-    return ticketRepository.findFiltered({ match, sort });
+    // Lista nie ma paginacji; domyślny limit (200) obcinałby cały rok.
+    const yearMode = !!(year && /^\d{4}$/.test(year));
+    return ticketRepository.findFiltered({
+      match,
+      sort,
+      ...(yearMode && { limit: 10000 }),
+    });
   },
 
   /**

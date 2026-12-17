@@ -31,6 +31,7 @@ import {
 const SORT_KEY = 'helper_tickets_sort_v2';
 const FILTER_KEY = 'helper_tickets_filters';
 const MONTH_KEY = 'helper_tickets_month';
+const WHOLE_YEAR_KEY = 'helper_tickets_whole_year';
 
 const DEFAULT_FILTERS = {
   search: '',
@@ -75,6 +76,9 @@ export default function TicketsPage() {
     getSaved(SORT_KEY, { field: 'date', order: 'desc' }),
   );
   const [month, setMonth] = useState(getSavedMonth);
+  const [wholeYear, setWholeYear] = useState(
+    () => getSaved(WHOLE_YEAR_KEY, false) === true,
+  );
   const [filterOpen, setFilterOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -104,10 +108,11 @@ export default function TicketsPage() {
     const controller = new AbortController();
     setLoading(true);
     const params = new URLSearchParams({
-      date: moment(month).format('MM-YYYY'),
       sortField: sort.field,
       sortOrder: sort.order,
     });
+    if (wholeYear) params.set('year', String(month.getFullYear()));
+    else params.set('date', moment(month).format('MM-YYYY'));
     if (filters.search) params.set('search', filters.search);
     if (filters.client) params.set('client', filters.client);
     if (filters.executor) params.set('executor', filters.executor);
@@ -123,9 +128,10 @@ export default function TicketsPage() {
     localStorage.setItem(FILTER_KEY, JSON.stringify(filters));
     localStorage.setItem(SORT_KEY, JSON.stringify(sort));
     localStorage.setItem(MONTH_KEY, moment(month).format('MM-YYYY'));
+    localStorage.setItem(WHOLE_YEAR_KEY, JSON.stringify(wholeYear));
 
     return () => controller.abort();
-  }, [filters, sort, month]);
+  }, [filters, sort, month, wholeYear]);
 
   // Restore scroll position once the list is rendered (same session only)
   useLayoutEffect(() => {
@@ -157,10 +163,12 @@ export default function TicketsPage() {
     setFilters(DEFAULT_FILTERS);
     setSort({ field: 'date', order: 'desc' });
     setMonth(new Date());
+    setWholeYear(false);
   };
 
   const hasActiveFilters =
     Object.values(filters).some(Boolean) ||
+    wholeYear ||
     moment(month).format('MM-YYYY') !== moment().format('MM-YYYY');
 
   return (
@@ -240,7 +248,32 @@ export default function TicketsPage() {
           >
             <div className="flex flex-wrap gap-3 justify-center pt-2 pb-1">
               {/* Month picker */}
-              <MonthYearPicker value={month} onChange={setMonth} />
+              <MonthYearPicker
+                value={month}
+                onChange={setMonth}
+                yearOnly={wholeYear}
+              />
+              <label
+                className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-lg text-gray-700 cursor-pointer select-none"
+                style={{
+                  background: 'rgba(255,255,255,0.55)',
+                  border: '1px solid rgba(203,213,225,0.6)',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-blue-600 cursor-pointer"
+                  checked={wholeYear}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setWholeYear(on);
+                    // Lata dostępne od 2026 — wcześniejszy rok przesuwamy.
+                    if (on && month.getFullYear() < 2026)
+                      setMonth(new Date(2026, month.getMonth(), 1));
+                  }}
+                />
+                Cały rok
+              </label>
 
               {/* <select className="input w-auto px-3 py-1.5 rounded-xl" value={filters.client}
                 onChange={(e) => setFilters((p) => ({ ...p, client: e.target.value }))}>

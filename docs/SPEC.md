@@ -92,7 +92,7 @@ reportSent === true → 'sent'      (протокол надіслано)
 `'true_uninvoiced'` = потребує фактури, але ще не виставлена (робота «до виставлення»).
 
 ### 2.4 Список / фільтри тікетів
-Фільтрація (`ticketService.list`): текстовий пошук (опис, код/назва/NIP/теги клієнта, ПІБ виконавця — regex escape-иться), клієнт, виконавець, статус, `needsInvoice`, місяць (`MM-YYYY`). Сортування за date/status/client/description/executor/createdAt, tie-break по `createdAt`.
+Фільтрація (`ticketService.list`): текстовий пошук (опис, код/назва/NIP/теги клієнта, ПІБ виконавця — regex escape-иться), клієнт, виконавець, статус, `needsInvoice`, місяць (`MM-YYYY`) або цілий рік (`year=YYYY`, чекбокс «Cały rok»; має пріоритет над місяцем, пікер показує лише роки від 2026). Ліміт списку — 200 записів (без пагінації), у режимі року — 10000. Сортування за date/status/client/description/executor/createdAt, tie-break по `createdAt`.
 
 ### 2.5 Експорт CSV
 `exportCsv({from, to, clientIds})` — тікети за період `[from, to]` (YYYY-MM-DD, обидва дні включно; from ≤ to, інакше 400), опційно лише для вибраних клієнтів (порожньо = всі), за `status` і фільтром «Faktura» `needsInvoice` (ті самі значення, що й на сторінці Zlecenia; порожньо = всі). У модалці за замовчуванням поточний місяць; якщо `from` раніше за найстаріший тікет (`GET /api/tickets/export/oldest`) — показується попередження. CSV: роздільник `;`, UTF-8 BOM, поля польською (включно з «Wystawiona faktura» = `invoiced`). Доступ лише для `canExportCsv`.
