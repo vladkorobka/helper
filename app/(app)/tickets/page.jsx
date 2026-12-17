@@ -248,9 +248,11 @@ export default function TicketsPage() {
           >
             <div className="flex flex-wrap gap-3 justify-center pt-2 pb-1">
               {/* Month picker */}
-              {/* Okres: miesiąc / cały rok — jedna grupa */}
+              {/* Okres: miesiąc / cały rok — jedna grupa.
+                  z-30: backdrop-filter tworzy własny kontekst nakładania,
+                  bez tego popup kalendarza chowa się pod nagłówkiem tabeli. */}
               <div
-                className="flex items-stretch rounded-lg"
+                className="relative z-30 flex items-stretch rounded-lg"
                 style={{
                   background: 'rgba(255,255,255,0.55)',
                   border: '1px solid rgba(203,213,225,0.6)',
