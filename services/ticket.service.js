@@ -143,13 +143,8 @@ export const ticketService = {
         ? { createdAt: dir }
         : { [primaryField]: dir, createdAt: dir };
 
-    // Lista nie ma paginacji; domyślny limit (200) obcinałby cały rok.
-    const yearMode = !!(year && /^\d{4}$/.test(year));
-    return ticketRepository.findFiltered({
-      match,
-      sort,
-      ...(yearMode && { limit: 10000 }),
-    });
+    // Lista nie ma paginacji — domyślny limit (200) obcinałby wyniki.
+    return ticketRepository.findFiltered({ match, sort, limit: 10000 });
   },
 
   /**
